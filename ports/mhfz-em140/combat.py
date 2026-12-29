@@ -1,7 +1,8 @@
 """Read the two local em140 shell families. No client, DLL or game script is run."""
 
 from struct import pack, pack_into, unpack_from as read
-import math, json
+import math
+import json
 import fz_ai
 
 SDT = "2f0caea10b8b980bc175ec99072576128827178a22ec3af6d82c439875a2fe91"

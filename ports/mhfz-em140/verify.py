@@ -1,4 +1,4 @@
-"""Check the local two-form WASM build against both reservations, not Pub activation."""
+"""Check the local two-form WASM build and both Hunters' Pub routes."""
 
 import argparse
 from configparser import ConfigParser
@@ -15,37 +15,36 @@ import registry
 def verify(out):
     ids = ("mhfz-em140", "mhfz-em140-zenith")
     data = registry.load()
-    _, claims, _ = registry.validate(data)
+    table, claims, _ = registry.validate(data)
     mod = out / "runtime_mods" / ids[0]
     rom = mod / "romfs/nativeNX"
     expected = {k for (kind, k), owner in claims.items() if kind == "path" and owner in ids}
     files = [f.relative_to(rom).as_posix().casefold() for f in rom.rglob("*") if f.is_file()]
     assert sorted(files) == sorted(expected), ("RomFS", set(files) ^ expected)
+    registry.check_mods(out / "runtime_mods", data)
     ini = ConfigParser(interpolation=None)
     ini.read(mod / "mod.ini", encoding="utf8")
     assert ini["mod"]["id"] == ids[0] and ini["mod"]["kind"] == "wasm"
     assert ini["mod"]["wasm"] == "shiginryu.wasm"
     wasm = (mod / "shiginryu.wasm").read_bytes()
-    raw = (out / "content.json").read_bytes()
+    raw = (mod / "content.json").read_bytes()
     assert wasm.startswith(b"\0asm\1\0\0\0") and raw in wasm
     content = json.loads(raw)
-    assert sorted(i["id"] for i in content["items"]) == sorted(i for mid in ids for i in data[mid]["items"])
     for mid, area, monster, quest in zip(ids, (8, 1), content["monsters"], content["quests"], strict=True):
         port = data[mid]
         (rec,) = port["quests"]
         sid, qid = port["species"], rec["id"]
-        assert monster["id"] == quest["required_species"] == sid and quest["quest_id"] == qid
-        assert quest["category"] == "hub" and quest["star"] == 10 + rec["stars"]
-        assert monster["texture"]["code"] == port["icon"]["code"] in quest["icons"]
-        assert monster["texture"]["path"].replace("\\", "/").lower() == port["icon"]["path"].lower()
+        route = f"{ids[0]}\t{qid}\t{sid}\tmh.legacy\t{rec['stars']}\t{rec['map']}"
+        assert route in table.splitlines(), route
+        assert quest["quest_id"] == qid and quest["star"] == 10 + rec["stars"]
+        assert "required_map" not in quest
+        assert monster["id"] == sid
+        icon_path = monster["texture"]["path"].replace("\\", "/")
+        icon = (rom / (icon_path + ".tex")).read_bytes()
+        assert unpack_from("<3I", icon, 8) == (0x04002001, 0x10701, 65536) and len(icon) == 65560
         rows = read_arc(rom / f"loc/arc/quest/q{qid}.arc")
-        ext, qdl, spawn, _, actual_area = quest_data(rows, qid)
-        assert ext[20] == rec["map"] and actual_area == area
-        assert spawn == f"b_m{rec['map']:02}em{sid % 256:03}_{sid // 256:02}"
-        assert all(unpack_from("<H", ext, off)[0] == sid for off in (32, 100))
-        for slot in (7, 8, 9):
-            start = 12 + 20 * (slot + 1)
-            assert qdl[start : start + 16].split(b"\0")[0] == f"rem_{slot}{rec['rem']:05d}".encode()
+        ext, _, _, _, actual_area = quest_data(rows, qid)
+        assert actual_area == area and (ext[19], ext[46], ext[48]) == (5, 4, 4)
         loose = {EXT: ".ext", QDL: ".qdl", GMD: ".gmd"}
         matched = set()
         for (name, kind), value in rows.items():

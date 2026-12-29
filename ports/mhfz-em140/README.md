@@ -1,15 +1,17 @@
 # 司银龙 / Harudomerugu · MHF-Z → MHGU 1.4.0
 
-**0.6.0 · 独立 Relink WASM 验证版，离线单人。** 已在 Windows 进入两条集会所任务，不代表已自然通关或逐招等价。这里仅提供移植代码与登记信息，安装包、原始素材、生成表和工具链不入库。
+**0.6.1 · 独立 Relink WASM + 可选集会酒馆入口，离线单人。** 已在 Windows 从集会酒馆进入两条任务，不代表已自然通关或逐招等价。这里仅提供移植代码与登记信息，安装包、原始素材、生成表和工具链不入库。
 
 | 登记 / Reservation | 物种 | 任务 | 地图 / 区域 | 解锁参照 | 常态 / 怒态表 |
 | --- | ---: | --- | --- | ---: | --- |
 | [标准型](port.json) | 330 | 11914001 雪山流银 | 3 雪山 / 8 | 11106 | 147 / 148 |
-| [辿异四星](../mhfz-em140-zenith/port.json) | 586 | 11914002 圣域的银刃 | 16 圣域 / 1 | 11408 | 483 / 487 |
+| [辿异四星](../mhfz-em140-zenith/port.json) | 586 | 11914002 圣域的银刃 | 16 禁入区域 / 1 | 11408 | 483 / 487 |
 
-**登记与安装目录不是一一对应的。** 仓库按物种分别预留图标、素材、报酬和任务路径。两型共用战斗逻辑与材料，当前只生成一个 `mhfz-em140` 目录，`mhfz-em140-zenith` 仅为辿异型占号。两项均保持 `reserved`，不生成酒馆路由。仓库的 `registry.py check --mods` 要求每目录一个物种及外置清单，会拒绝这个双物种、内嵌清单的包。下方 `verify.py` 核对两项预留与实际文件，不代替酒馆验收。启用前需先协调双形态归属，再验证酒馆接取、结算、回城与禁用回退。
+在**集会酒馆 → 任务柜台 → 旧时代怪物**选择 ★「雪山流银」或 ★★★★「圣域的银刃」。两项都是 G 级，按当前角色的原版任务解锁情况显示。表中区域是怪物初始位置，玩家从营地出发。
 
-This is an offline, **single WASM** build of both forms, not two installable ports. Both IDs are reserved pending Pub integration. The shared `--mods` validator does not accept this layout. No menu, shared tools, native hooks or SDK changes are included.
+两种形态各自登记物种、图标、报酬和任务路径，共用 `mhfz-em140` 一个运行目录。辿异型的 `runtime_module` 指向主包，不要再安装第二个目录。两项均为 `active`。`tools/registry.py` 根据登记生成 `hunts.tsv`，由仓库现有的 `hunt-collections` 读取。无需 Forge、NRO、定制宿主或额外的柜台钩子。
+
+**One WASM, two G-rank hunts.** Enable `mhfz-em140` and the optional ABI 17 `hunt-collections` module, then restart. Select **Hunters’ Pub → Old Era Monsters → ★ or ★★★★**. Without the menu, both unlocked hunts remain under the original G-rank listings. Windows solo playtests cover departure and a failed Zenith hunt back to town, not a successful clear.
 
 ## 自备输入 / Local inputs
 
@@ -34,27 +36,35 @@ This is an offline, **single WASM** build of both forms, not two installable por
 
 ## 构建与核对 / Build and verify
 
-在仓库根目录设置好各输入路径。`RELINK_ROOT` 指向含 `runtime` 和 `sdk` 的检出目录；`WASM_CC` 是 Clang 可执行文件的完整路径。`--out` 必须是新目录。
+在仓库根目录运行。`RELINK_ROOT` 指向含 `runtime` 和 `sdk` 的检出目录，`WASM_CC` 是 Clang 路径。入口另需 `PORT_SDK`（含 `mod_native.h` 的 ABI 17 目录，实测 `35b4798`）、`PORT_CC`（MinGW-w64 x64 GCC）和 `PORT_NDK`（Android NDK 根目录）。两处 `--out` 均用不存在的新目录。只构建 WASM 可跳过菜单构建和复制。
 
 ```powershell
+$ErrorActionPreference = 'Stop'
 $port = 'ports/mhfz-em140'
-$out = 'out/em140-060'
-python -B -X utf8 tools/registry.py check
+$out = 'out/em140-061'
+$menu = 'out/menu-061'
 python -B -X utf8 "$port/build.py" --root $env:PORT_INPUT --tools $env:FRONTIER_TOOLS --sdk $env:RELINK_ROOT --cc $env:WASM_CC --out $out
 if ($LASTEXITCODE) { throw 'em140 build failed' }
+python -B -X utf8 tools/build_menu.py --sdk $env:PORT_SDK --cc $env:PORT_CC --ndk $env:PORT_NDK --out $menu
+if ($LASTEXITCODE) { throw 'Pub build failed' }
+Copy-Item -LiteralPath "$menu/runtime_mods/hunt-collections" -Destination "$out/runtime_mods/" -Recurse
+python -B -X utf8 tools/registry.py check --mods "$out/runtime_mods"
+if ($LASTEXITCODE) { throw 'registry check failed' }
 python -B -X utf8 "$port/verify.py" $out
 if ($LASTEXITCODE) { throw 'em140 verification failed' }
 python -B -X utf8 "$env:RELINK_ROOT/sdk/runtime-mod/rmod_check.py" "$out/runtime_mods/mhfz-em140"
 ```
 
-- 仅安装输出的 `runtime_mods/mhfz-em140`。先退出游戏，移走旧版并备份；不要覆盖 `enabled.txt`，不要混用替换 `em074_01.arc` 或 `em074_02.arc` 的其他模组。启用后重启，使用隔离测试存档。无需 Forge 或 NRO。
-- `ai.json`、`combat.json`、`content.json` 和生成的头文件只供本地核查，不是安装文件。`hunt_trace` 默认关闭。宿主日志中的 `attack open` 指判定窗开启，不等于击中。
+- 退出游戏，备份存档和旧目录。将输出的两个 `runtime_mods` 子目录合并到 Relink 数据根目录下的 `runtime_mods`，启用两者并重启。不要覆盖 `enabled.txt`；自定义菜单表应先合并登记再生成，不要同时启用多个柜台入口或其他替换 `em074_01.arc` / `em074_02.arc` 的包。
+- `mhfz-em140/content.json` 是 WASM 内嵌清单的逐字节核对副本，随包保留，不重复注册。构建目录根部的 `ai.json`、`combat.json` 和生成头文件不安装。`hunt_trace` 默认关闭。日志 `attack open` 只表示攻击窗开启，不代表击中。
+- 0.6.1 修正了两张任务图标的 TEX 数据长度，图标编号独立，暂用同一头像。战斗 WASM 和战斗资源与 0.6.0 相同。
 - `fz_ai.py` 核对两版客户端的选招入口，再从本地 EMD 生成 7 对表、70 个距离档和 2,240 个签位。任务只用上表 4 张，483 与 487 权重相同。随机种子按实例维护，不与原版全局序列同步。
 - `combat.py` 读取 92 行攻击来源，采用其中 49 行；两型分别有 30 和 27 个接触窗。位移仅使用水平根轨迹并适配转身。36 个音效请求、232 个特效事件中，音效有部分适配帧，特效有 156 条原表事件和 76 条适配事件。特效显示受宿主绘制预算限制。共用动作、特殊受击、部分离体位置、辿异 144 扩圈及 162/167 子判定仍有差异。
 
 ## 验证范围 / Test coverage
 
-- 本地重建与验证包 29 个运行文件逐字节一致。SDK 检查 0 错误、0 警告。`verify.py` 对比 24 个 RomFS 路径、任务 ARC 和散装文件、物种、地图与出生区、报酬、内嵌清单和选招签位。另用本地 Node 模拟宿主核对 27,648 个选招组合；不代表物理判定实测。
-- Windows `master-35b4798b-frontier1`，隔离存档，快捷出发、按键操作。单包两任务均进入战斗，宿主接收了场景和 PCM。雪山指定 8 区出发，猫车一次后退出；圣域从营地进场，三次猫车后任务失败。未改血量或强制击杀。静音测试，未核听感。
-- 混装顺序为 `mhfz-em140` → `hypnoc-forest` 0.2.0，关闭 Forge 进入圣域；另叠加 10 个本地测试包副本进入雪山。两次均为两个 WASM 加载并注册成功。后一场中 `garuga-santa-bundle` 和 `zz-ol-expansion` 共 5 份随从装备清单因 `head_def` 解析失败。MH4G 基础和增量、MHXR、雷轰龙仅做路径静态检查。
-- **未验证**：自然怒态和全部血量阶段、逐招判定及视听等价、成功讨伐结算、酒馆整合、Android、Switch 真机或联机。请勿将本分支视为已通过全程狩猎验证的正式版。
+- 重新构建的怪物目录 30 个文件与测试副本逐字节一致。两模块的 SDK 检查均为 0 错误、0 警告。`verify.py` 与 `registry.py` 核对两条路由、24 个 RomFS 路径、图标、任务 ARC 及每条任务的 9 个散装文件、物种、地图和出生区、报酬、清单及选招签位。另用本地 Node 模拟宿主核对 27,648 个选招组合，不代表物理判定实测。
+- Windows x64 `master-35b4798b-frontier1`，断网、静音、隔离存档。自动进镇后用按键到柜台选任务，未指定任务、强制击杀或修改血量。入口在前测标准型，反序测辿异型；两条图标、星级、接取和出发正常。雪山从营地跨区，未从柜台一路打到 8 区。另一次旧版单包测试直接指定 8 区进战，不能视为自然跑图。
+- 辿异型从营地进战，宿主记录了 483 表、攻击窗、贴图场景和 PCM 请求；三次猫车后显示任务失败，回到酒馆。只启用怪物时，两项回到原生 G★ / G★★★★ 列表。只启用入口且没有其他适用的怪物包时，柜台保持原来的五行。
+- 联合登记保留原六项和树海眠鸟三项，共 11 条。`hunt-collections` → `mhfz-em140` → `hypnoc-forest` 0.3.0：当前角色显示 5 项 G 级，关闭 Forge 进入辿异战斗；另叠加十个测试包副本时，★ 列表内标准型和眠鸟并列，选雪山后正常出发。两轮均 3 个 Runtime Mods 加载、0 个失败。十包混装时 `garuga-santa-bundle` 和 `zz-ol-expansion` 另有 5 份随从装备清单因 `head_def` 不被识别而解析失败，未改动第三方包。MH4G 基础和增量、MHXR、雷轰龙仅检查路径。
+- **未验证**：自然成功讨伐、胜利报酬与完成记录、全部血量阶段和怒态、逐招判定及视听等价。Android ARM64 入口仅编译；联机和 Switch 未测。

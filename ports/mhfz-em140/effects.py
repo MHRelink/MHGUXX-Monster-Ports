@@ -1,7 +1,8 @@
 """Convert the local motion effects, mesh strips and GOB textures for the Relink scene API."""
 
 from combat import read, u16, u32, coords, array_c, pack
-import math, re
+import math
+import re
 from PIL import Image
 
 LAYER_HASH = [

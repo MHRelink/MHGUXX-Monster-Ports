@@ -50,7 +50,10 @@ def word(b, p):
 
 def client(b, hd):
     pe = word(b, 60)
-    half = lambda p: unpack_from("<H", b, p)[0]
+
+    def half(p):
+        return unpack_from("<H", b, p)[0]
+
     assert b[pe : pe + 4] == b"PE\0\0" and half(pe + 24) == 267
     sections = [unpack_from("<III", b, pe + 24 + half(pe + 20) + 40 * i + 12) for i in range(half(pe + 6))]
 
@@ -58,7 +61,9 @@ def client(b, hd):
         r = word(b, p) - word(b, pe + 52)
         return next(file + r - va for va, n, file in sections if va <= r < va + n)
 
-    scalar = lambda p: unpack_from("<f", b, ptr(p))[0]
+    def scalar(p):
+        return unpack_from("<f", b, ptr(p))[0]
+
     desc = ptr(ptr((0x86D63C if hd else 0x8529BC) + (140 - 132) * 4) + 1)
     addr = ptr(ptr(0x852B91 if hd else 0x838091) + 140 * 40)
     limits = unpack_from("<4f", b, addr)
@@ -88,7 +93,10 @@ def client(b, hd):
     pairs += [pair(ptr(jump + i * 4) + 9) for i in range(4)]
     assert pairs == [[147, 148], [149, 150], [151, 152], [480, 484], [481, 485], [482, 486], [483, 487]]
     q, zq = ptr(base + 0xA44), ptr(zen + 0xA44)
-    hp = lambda p, offsets: [round(100 * scalar(p + x)) for x in offsets]
+
+    def hp(p, offsets):
+        return [round(100 * scalar(p + x)) for x in offsets]
+
     standard = hp(q, [0xAE, 0xFA, 0x114, 0x12A])
     mid = hp(zq - 0xA0, [0x18, 0x28, 0x35])
     top = hp(zq - 0xA0, [0x4C, 0x59, 0x66, 0x73])

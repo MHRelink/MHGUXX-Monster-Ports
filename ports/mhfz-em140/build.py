@@ -4,9 +4,15 @@ from pathlib import Path
 from struct import pack, pack_into, unpack_from
 from hashlib import sha256
 from io import BytesIO
-import argparse, json, os, subprocess, sys
+import argparse
+import json
+import os
+import subprocess
+import sys
 from PIL import Image
-import fz_ai, combat, effects
+import fz_ai
+import combat
+import effects
 
 HERE = Path(__file__).resolve().parent
 
@@ -145,20 +151,15 @@ def icon(tag, variant):
     with Image.open(BytesIO(data[off : off + n])) as im:
         assert im.size == (128, 128)
         rgba = im.convert("RGBA").tobytes()
-    tex = bytearray.fromhex("54455800a080002001200004010701000000000000000000") + bytearray(len(rgba))
+    tex = bytearray(pack("<4s5I", b"TEX\0", 0x200080A0, 0x04002001, 0x10701, len(rgba), 0))
+    tex.extend(bytes(len(rgba)))
     for i in range(0, len(rgba), 16):
         y, x = divmod(i, 512)
-        addr = (
-            24
-            + 512 * (x // 64 * 16 + y // 8)
-            + (x // 32 % 2) * 256
-            + (y % 8 // 2) * 64
-            + (x // 16 % 2) * 32
-            + y % 2 * 16
-        )
+        addr = 24 + 512 * (x // 64 * 16 + y // 8) + (x % 64 // 32) * 256
+        addr += (y % 8 // 2) * 64 + (x % 32 // 16) * 32 + y % 2 * 16
         tex[addr : addr + 16] = rgba[i : i + 16]
     key = rf"GUI\shiginryu\{tag}"
-    q.emit(NX, key + ".tex", tex)
+    q.emit(NX, key.replace("\\", "/") + ".tex", tex)
     return dict(code=19840 + variant, path=key)
 
 
@@ -332,7 +333,7 @@ def build():
     effects.compile(q, original, MOD, OUT, timeline, verified, SRC / "reference")
     (OUT / "combat.json").write_text(json.dumps(timeline, separators=(",", ":")) + "\n", encoding="ascii")
     text = json.dumps(content, ensure_ascii=False, separators=(",", ":"))
-    (OUT / "content.json").write_bytes(text.encode())
+    (MOD / "content.json").write_bytes(text.encode())
     (OUT / "hunt.h").write_text(
         "static const char content[]=" + json.dumps(text, ensure_ascii=False) + ";\n", encoding="utf8"
     )
@@ -340,7 +341,7 @@ def build():
         """[mod]
 id = mhfz-em140
 name = 司银龙 · 雪山流银
-version = 0.6.0
+version = 0.6.1
 kind = wasm
 api = 1
 game = 1.4.0

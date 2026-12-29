@@ -1,9 +1,10 @@
 {
   "module": "mhfz-em140-zenith",
+  "runtime_module": "mhfz-em140",
   "name": "辿异种司银龙 / Zenith Harudomerugu",
   "source": "MHF-Z",
   "maintainer": "a3905579045-alt",
-  "state": "reserved",
+  "state": "active",
   "era": "spinoff",
   "species": 586,
   "icon": {
