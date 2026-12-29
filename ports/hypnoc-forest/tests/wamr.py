@@ -3,6 +3,7 @@ from pathlib import Path
 import argparse, os, platform, subprocess, sys, tempfile
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from birds import OWNER, ROOT
+import pub
 
 def run():
     if sys.platform!='linux' or platform.machine()!='x86_64':
@@ -17,7 +18,8 @@ def run():
         cli.error('Set WAMR_CORE and RELINK_ROOT or pass --core and --sdk')
     core = args.core.resolve()
     mod = args.out / 'runtime_mods' / OWNER
-    flags=['_GNU_SOURCE','BH_PLATFORM_LINUX','BH_MALLOC=wasm_runtime_malloc','BH_FREE=wasm_runtime_free',
+    records, _ = pub.catalog()
+    flags=[f'ACTIVE_FORMS={pub.active_mask(records)}','_GNU_SOURCE','BH_PLATFORM_LINUX','BH_MALLOC=wasm_runtime_malloc','BH_FREE=wasm_runtime_free',
            'WASM_ENABLE_INTERP=1','WASM_ENABLE_FAST_INTERP=1','WASM_ENABLE_BULK_MEMORY=1',
            'WASM_ENABLE_REF_TYPES=1','WASM_DISABLE_HW_BOUND_CHECK=1','WASM_DISABLE_STACK_HW_BOUND_CHECK=1',
            'APP_THREAD_STACK_SIZE_DEFAULT=1048576','APP_THREAD_STACK_SIZE_MIN=24576']

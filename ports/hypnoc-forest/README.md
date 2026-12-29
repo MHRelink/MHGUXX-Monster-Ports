@@ -78,6 +78,12 @@ Build [the shared menu](../../BUILD.md) from the same checkout. Combine the two 
 python -B -X utf8 tools/registry.py check --mods out/play/runtime_mods
 ~~~
 
+## 单独退役 / Retiring a form
+
+按[退役说明](../../CONTRIBUTING.md#retirement)重建。即使退役普通眠鸟，树海 78 和运行目录 `hypnoc-forest` 仍由剩余形态使用。原始形态索引和共用 AI、音频表保持不变，仍需三套本地输入。构建只生成启用形态的怪物、任务及图标。三种全部退役后移除本模块，仅重建酒馆。
+
+Follow the [retirement steps](../../CONTRIBUTING.md#retirement). Map 78 and the runtime ID stay in place even if the normal form retires. The original variant indices and shared AI and audio tables still require all three local inputs. The builder emits monsters, quests and icons only for active forms. Remove the module and rebuild only the Pub after the last form retires.
+
 ## 验证 / Verification
 
 下列测试分别核对动作采样、酒馆解锁与停用、WASM 回调。柜台测试使用本机 C 编译器（可通过 `HOST_CC` 指定）。最后一项仅限 Linux x86-64，需将 `WAMR_CORE` 指向本地 WAMR 2.3.0 的 `core`。

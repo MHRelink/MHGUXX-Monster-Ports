@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
-if ! git diff --quiet -- ports; then
-    echo "Stage the complete port changes before validating." >&2
+if ! git diff --quiet -- ports weapons; then
+    echo "Stage the complete monster and weapon changes before validating." >&2
     exit 1
 fi
 python -B -X utf8 tools/source_check.py

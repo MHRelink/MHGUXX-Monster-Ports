@@ -225,17 +225,19 @@ def verify(assets):
     area,=data['maps']
     assert area['id']==78 and area['areas']==9
     assert [(b.source,b.species,b.quest,b.icon) for b in BIRDS]==[(74,174,11974001,19774),(78,430,11974002,19778),(82,686,11974003,19782)]
+    records, _ = pub.catalog()
+    active = pub.active_birds(records)
     icons=set();skins=set()
-    for bird,monster,quest in zip(BIRDS,data['monsters'],data['quests'],strict=True):
+    for bird,monster,quest in zip(active,data['monsters'],data['quests'],strict=True):
         icon,skin=check_actor(assets, bird,monster);icons.add(icon);skins.add(skin)
         check_hunt(assets, bird,quest)
-    assert len(icons)==len(skins)==3
+    assert len(icons)==len(skins)==len(active)
     check_map(assets)
     check_voice(assets)
     paths=[p.relative_to(assets.paths.nx).as_posix().casefold() for p in assets.paths.nx.rglob('*') if p.is_file()]
-    assert len(paths) == len(set(paths)) == 130
+    assert len(paths) == len(set(paths)) == len(records[OWNER]['paths']) + 12*len(active)
     pub.check(assets.paths)
-    print('PASS: source selectors, 3 ARC/TEX/LMT and HDE/HTS, 21 locales, 9 areas, 13 sound references, 15 cues, 130 paths')
+    print(f'PASS: {len(active)} forms, {7*len(active)} quest texts, 9 areas, 13 sound references, 15 cues, {len(paths)} paths')
 
 
 if __name__ == '__main__':

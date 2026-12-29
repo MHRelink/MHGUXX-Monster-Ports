@@ -85,10 +85,11 @@ static void counter(int level,int installed,int incompatible) {
     ram[UI+RANK_CURSOR+14]=5;
     args[0]=UI;args[1]=UI+PANEL;
     rebuild(NULL,&mock,NULL);
-    unsigned count=enabled ? level-(wrong && level>=2) : 0;
+    unsigned available = enabled ? ACTIVE_FORMS & ((1u<<level)-1) & ~(wrong ? 2u : 0u) : 0;
+    unsigned count = (available&1) + ((available>>1)&1) + ((available>>2)&1);
     const Row *old=&board.rows[ERA_LEGACY];
     assert(old->total==count && board.rows[ERA_MODERN].total==0);
-    assert(old->done==(enabled && level>=2 && !wrong));
+    assert(old->done==!!(available&2));
     assert(old->g==count);
     if (!count) { assert(!board.panel && ram[UI+RANK_CURSOR+14]==5);return; }
     assert(board.panel==UI+PANEL && ram[UI+RANK_CURSOR+14]==7);
@@ -114,9 +115,9 @@ static void counter(int level,int installed,int incompatible) {
         assert(fill(panel,0,1,0)==n && ram[panel+10]==0 && word(panel+12)==0);
     }
     for (unsigned k=0;k<3;k++) {
-        assert(seen[k]==(k<(unsigned)level && !(wrong && k==1)));
+        assert(seen[k]==!!(available&(1u<<k)));
         skipped=regular=0;args[1]=expected[k];insert_quest(NULL,&mock,NULL);
-        assert(skipped==(!(wrong && k==1)) && regular+skipped==1);
+        assert(skipped==(!!(ACTIVE_FORMS&(1u<<k)) && !(wrong && k==1)) && regular+skipped==1);
     }
 }
 int main(void) {
@@ -125,13 +126,18 @@ int main(void) {
     reject_hook=1;assert(rmod_init(&mock)==-1 && added==3 && removed==3 && !scratch);
     added=removed=reject_hook=0;
     assert(rmod_init(&mock)==0 && added==7 && !rmod_last_error());
-    assert(routes.count>=3);
+    unsigned active = 0;
+    for (unsigned i=0; i<routes.count; ++i) {
+        unsigned id = routes.hunts[i].id;
+        if (id>=11974001 && id<=11974003) active |= 1u<<(id-11974001);
+    }
+    assert(active==ACTIVE_FORMS);
     for(int i=0;i<=3;i++) counter(i,1,0);
     counter(3,1,1);counter(3,0,0);
     Registry r;
     const char *dup="x 11974001 174 mh.legacy 1 78\ny 11974001 430 mh.legacy 2 78";
     assert(!parse_registry(&r,dup,(int)strlen(dup)));
     rmod_shutdown();assert(!scratch);
-    puts("PASS: ABI 17 menu init, rollback, levels 0-3, 3 hunts, disabled fallback, G ranks, lists, clears, pages, duplicate and wrong map");
+    printf("PASS: ABI 17 menu, active mask %u, rollback, levels 0-3, fallback, ranks, lists, clears, pages, duplicate and wrong map\n",active);
     return 0;
 }

@@ -27,12 +27,35 @@ git push -u origin reserve/example-port
 3. **Activate** on your development branch. Change `reserved` to `active`, rebuild the menu and mod, check the staging tree, then test acceptance, departure, spawn, combat, completion, return and menu fallback. Report the host, module order, coverage and gaps.
 4. **Retire** with `retired`. Preserve IDs and paths for old saves and installations. Only `active` entries reach the menu. Keep generated tables, game data, logs, saves, keys, SDKs, third-party or decompiled code and build outputs out of Git.
 
+## 武器 / Weapons
+
+武器按运行模块登记，先读[预留、导入和构建示例](weapons/README.md)。首个 PR 只提交自己的 `weapons/<module>/weapon.json`。模块名、物品、文件和 Hook 与怪物一起查冲突。武器不占物种号或任务号。
+
+Reserve each weapon runtime with one `weapons/<module>/weapon.json` in its first PR. See the [weapon examples](weapons/README.md). Module names, items, file paths and hooks share conflict checks with monster ports. Weapons need no species or quest IDs.
+
+<a id="retirement"></a>
+## 单独退役 / Retire one registration
+
+~~~sh
+python -B -X utf8 tools/registry.py retire --module example-port --dry-run
+python -B -X utf8 tools/registry.py retire --module example-port
+python -B -X utf8 tools/registry.py check --base origin/main
+~~~
+
+先预览。第二条命令只将这一份登记改成 `retired`。保留原目录、物种、任务、报酬、物品、图标、路径、武器编号和 `runtime_module`。主登记也能退役，仍在用的形态继续沿用原来的运行目录、地图和地图提供者登记的附加路径。清空整组前，先处理其他任务对该地图的依赖。武器种类仍有其他模块在用时也会阻止退役。
+
+**重建怪物包和酒馆。** 排除已退役形态的怪物、任务、图标、专用物品、奖励和私有文件。单改酒馆表会让旧包中的任务回到普通柜台。用空目录核对 `check --mods`，退出游戏，备份存档，移走旧运行目录后再装重建的版本。全部退役才移走整个包。仓库命令不修改玩家的安装目录、开关和存档。
+
+Preview first. The second command marks only the selected record as `retired`. Keep its directory, claims and original runtime binding. A retired primary still identifies the runtime, maps and extra map-provider files for surviving forms. Resolve external map or weapon-type dependencies before removing their last provider.
+
+**Rebuild the monster and Pub together.** Exclude retired actors, hunts, icons, private items, rewards and files. Changing the menu alone can return old hunts to the regular counter. Audit a clean staging tree with `check --mods`. Back up saves, close the game and replace the old module directory instead of overlaying stale files. Remove the whole module when the last form retires. Registry commands leave installations, preferences and saves alone.
+
 ## 登记字段 / Claims
 
 | 字段 / Field | 约定 / Convention |
 | --- | --- |
 | `module`, `maintainer`, `source` | 目录名与 mod.ini 的 id 一致，填写负责人和来源作品。Match the directory and mod.ini ID. Identify the owner and source game. |
-| `runtime_module` | 可选：共用一个运行包的副形态只在此指定主登记名。主副需同负责人、同状态，不能链式引用。仍逐物种占号；酒馆使用主包 ID，`--mods` 核对主目录中的合并清单与资源。Optional for a form shipped in another registration’s module. Point directly to a primary with the same maintainer and state. Keep claims separate; use the primary’s mod.ini ID, combined content.json and RomFS. |
+| `runtime_module` | 副形态直接指向同一负责人的主登记。未退役成员的状态须一致。酒馆和 `--mods` 始终使用主包 ID。Point directly to a primary with the same maintainer. Non-retired members must agree on status. The Pub and staging audit retain the primary runtime ID. |
 | `era` | `modern` = 新时代 / New. `legacy`、`spinoff` = 旧时代 / Old. |
 | `species`, `icon` | 登记完整物种号和独占图标编号、路径。模板可复用。Use the full species ID and a unique icon code and key. Base templates may be shared. |
 | `quests` | 每项写 `id`、`map`、`stars`、`rem`、`order`。可另填 `template`。同一怪物多任务需不同任务号与报酬后五位。Use unique quest IDs and private reward suffixes per hunt. Stars 1–8 control grouping. Order breaks ties by quest ID. |
