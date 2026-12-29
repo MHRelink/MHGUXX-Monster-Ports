@@ -28,6 +28,8 @@
   ],
   "paths": [],
   "hooks": [
+    {"offset": "0x684b4", "mode": "before", "scope": "species"},
+    {"offset": "0xb0a30", "mode": "exclusive", "scope": "species"},
     {
       "offset": "0xd0ca90",
       "mode": "before",

@@ -14,14 +14,17 @@ from pub_quests import LEGACY, SPINOFF, pub_menu, read_routes, stock_quest
 
 QID = 12000257
 HUNT = dict(quest_id=QID, required_species=257, category='hub', star=3)
+ENCOUNTER = bytes((42,100,56,0,100,0,12,4))
 
 
-def make_quest(number, stage, flag, species, area):
+def make_quest(number, stage, flag, species, area, *, encounter=None):
     point = f'b_m{stage%100:02d}em{species & 255:03d}_{species >> 8:02d}'
     ext, qdl = bytearray(369), bytearray(308)
     ext[:8] = qdl[:8] = struct.pack('<fI', 203., 1)
     struct.pack_into('<I', ext, 12, number)
     ext[20:22] = bytes((stage, flag))
+    if encounter is not None:
+        ext[105:113] = encounter
     for pos in (32, 100):
         struct.pack_into('<H', ext, pos, species)
     for i in range(5):
@@ -48,7 +51,7 @@ class Maps(unittest.TestCase):
         (self.rom/self.path).parent.mkdir(parents=True)
         (self.source/'mod.ini').write_text('[mod]\nid=example\ngame=1.4.0\n')
         (self.source/'content.json').write_text(json.dumps(dict(quests=[HUNT], monsters=[dict(id=257)])))
-        rows = make_quest(QID, 17, 0, 257, 1)
+        rows = make_quest(QID, 17, 0, 257, 1, encounter=ENCOUNTER)
         label = f'questData_{QID}'.encode()
         strings = b'Title\0Old\0Tower\0\0Goal\0Fail\0\0'
         block = b'GMD\0' + bytes(20) + struct.pack('<4I', 7, 0, len(strings), len(label))
@@ -71,6 +74,10 @@ class Maps(unittest.TestCase):
         new = mp.read_arc(result/'romfs/nativeNX'/self.path)
         ext, links, name, _, area = mp.quest_data(new, QID)
         self.assertEqual((ext[20:22], name, area), (bytes([103,1]), 'b_m03em001_01', 8))
+        # The donor supplies the map and spawn, never an HP, size or stamina roll.
+        self.assertEqual(ext[105:113], ENCOUNTER)
+        loose = result/f'romfs/nativeNX/loc/quest/questData/questData_{QID}.ext'
+        self.assertEqual(loose.read_bytes(),ext)
         self.assertEqual(links[12:28].rstrip(b'\0'), name.encode())
         for (n, kind), raw in new.items():
             if kind == mp.GMD:

@@ -3,7 +3,7 @@ import struct
 def u(b,i):return struct.unpack_from('<I',b,i)[0]
 def pcm(assets):
  out=bytearray()
- for name in ('spark','bomb','blast'):
+ for name in ('spark','bomb'):
   v=next(v for n,k,v in assets if n.endswith('em080_fx_'+name))
   assert v[:4]==b'MADP'
   count,rate=struct.unpack_from('<II',v,12)
@@ -21,23 +21,60 @@ def pcm(assets):
  return bytes(out)
 
 
-FX=r'effect\em\em032\em032_02_806'
-def powder(v):
- # Private variant of GU foot dust. Preserve all native emitters, decay and textures.
- b=bytearray(v)
- for i in range(v[16]):
-  p=48+(u(v,52+i*16)>>8)+76
-  red,green,blue,alpha=v[p:p+4]
-  b[p:p+4]=bytes((min(255,48+red*2),green*2//3,blue//3,alpha*4//5))
- return bytes(b)
+from blast import path
+FX=path(6)
+
+def requests(assets,cues,run):
+ # Native em011 MSS is shared by all three Tigrex in MH4G. The conditional
+ # 320/355 pair requests 207 at the specified joint. Never patch shared MSS.
+ mss=next(v for n,k,v in assets if v[:3]==b'MSS')
+ req=next(v for n,k,v in assets if v[:4]==b'SREQ')
+ bank=next(v for n,k,v in assets if v[:4]==b'SNDB')
+ assert u(req,4)==8 and u(req,12)==16+92*u(req,8)
+ rows={struct.unpack_from('<H',req,p)[0]:req[p:p+92] for p in range(16,u(req,12),92)}
+ import re
+ waves=re.findall(rb'sound[^\0]+',bank)
+ group=next(u(bank,p+4) for p in range(20,20+12*u(bank,8),12) if bank[p:p+2]==b'\x14\x00')
+ voice=[]
+ for num,wave,link in ((207,b'spark',208),(208,b'bomb',-1)):
+  r=rows[num]
+  assert struct.unpack_from('<hH',r,28)==(link,20) and u(r,24)==2
+  assert waves[group+r[2]].endswith(b'em080_fx_'+wave)
+  db,hi,pitch,delay=struct.unpack_from('<ffii',r,36)
+  assert db==hi and 0<=delay<=100
+  voice.append((10**(db/20),2**(pitch/1200),delay/1000))
+ (run/'voice.inc').write_text(''.join('{%.8ff,%.8ff,%.8ff},\n'%v for v in voice))
+ audio=[]
+ cond=struct.pack('<HH3I3I',320,3,11,11,7,66,1,2)
+ play=struct.pack('<HH3I',355,3,3,6,3)
+ for i in range(struct.unpack_from('<H',mss,8)[0]):
+  motion,p=struct.unpack_from('<II',mss,1040+8*i)
+  bank,j=divmod(motion,1000)
+  count=struct.unpack_from('<H',mss,p+4)[0]
+  for k in range(count):
+   frame,q=struct.unpack_from('<II',mss,p+16+8*k)
+   q+=p
+   ct=struct.unpack_from('<H',mss,q+2)[0]
+   if ct<2:continue
+   prev,cur=struct.unpack_from('<II',mss,q+4*(ct-1))
+   if mss[q+cur:q+cur+18]!=play+b'\xcf\0':continue
+   assert mss[q+prev:q+cur]==cond
+   joint,flags=struct.unpack_from('<HH',mss,q+cur+18)
+   assert flags==0 and frame<cues[bank][j][0]
+   audio.append((bank*256+j,frame,joint))
+ assert len(audio)==97 and len({x[0] for x in audio})==28
+ assert [t for m,t,_ in audio if m==516]==[112,122,130,142,146,160,174]
+ assert [t for m,t,_ in audio if m==9]==[50,76,102]
+ return audio
 
 def schedule(assets,stock,run):
  mef=next(v for n,k,v in assets if v[:3]==b'MEF' and n.endswith('080_1'))
  mapping={}
  for p in range(12,len(mef),72):
   uid,owner,fx,joint=struct.unpack_from('<HHHh',mef,p+4)
-  if owner==80:mapping[uid]=(fx,joint,struct.unpack_from('<3f',mef,p+24))
- cues={};bindings={};audio=[]
+  if owner==80:
+   mapping[uid]=(fx,joint,1<<u(mef,p+16),mef[p+24:p+72])
+ cues={};bindings={}
  for n,k,v in assets:
   if v[:3]!=b'LMT' or n[-1] not in '02':continue
   bank=int(n[-1])
@@ -47,19 +84,15 @@ def schedule(assets,stock,run):
    if not rec or not u(v,rec+52):continue
    ev=u(v,rec+52)+144
    ct,q=struct.unpack_from('<II',v,ev+64)
-   frame=0;hits=[];spark=False
+   frame=0;hits=[]
    for mask,duration in struct.iter_unpack('<II',v[q:q+ct*8]):
     for ch in range(32):
      if not mask&(1<<ch):continue
      uid=struct.unpack_from('<H',v,ev+2*ch)[0]
      if uid not in mapping or uid in (3030,3031):continue
      assert duration==1
-     fx=mapping[uid][0]
      bindings[uid]=mapping[uid]
      hits.append((frame,uid))
-     if fx in (5,8,9) or (fx==6 and not spark):
-      audio.append((bank*256+j,frame,{5:2,6:0,8:1,9:1}[fx]))
-      spark=True
     frame+=duration
    if hits:
     frames=u(v,rec+8)
@@ -68,6 +101,7 @@ def schedule(assets,stock,run):
  assert cues[0][9][1]==[(48,3023),(74,3024),(98,3023)]
  assert cues[2][4][1][0]==(109,3010) and cues[2][9][1][2]==(60,3011)
  assert 25 not in cues[0] and 12 not in cues[2]
+ audio=requests(assets,cues,run)
  (run/'dust.inc').write_text(''.join('{%d,%d,%d},\n'%row for row in audio))
  print('4G motions / FX / sounds',sum(map(len,cues.values())),sum(len(h) for slots in cues.values() for _,h in slots.values()),len(audio))
  return cues,bindings
@@ -88,14 +122,13 @@ def pel(v,bindings):
   return next(r for r in groups[group] if struct.unpack_from('<H',r,len(r)-112)[0]==idx)
  burst=row(2,1130)
  dust=row(1,2)
- for uid,(fx,joint,offset) in sorted(bindings.items()):
-  scale={5:.59,6:1.35,8:.98,9:1.28,14:1.72}[fx]
-  if fx in (6,14):
-   b=bytearray(bytes([len(FX)])+FX.encode()+dust[1+dust[0]:])
-  else:b=bytearray(burst)
-  struct.pack_into('<3f',b,len(b)-160,*offset)
-  struct.pack_into('<3f',b,len(b)-128,scale,scale,scale)
+ for uid,(fx,joint,mask,transform) in sorted(bindings.items()):
+  base=dust if fx in (6,14) else burst
+  name=path(fx).encode()
+  b=bytearray(bytes([len(name)])+name+base[1+base[0]:])
+  b[-160:-112]=transform
   struct.pack_into('<Hh',b,len(b)-112,uid,joint)
+  struct.pack_into('<I',b,len(b)-88,mask)
   groups[1].append(bytes(b))
  return v[:8]+b''.join(struct.pack('<I',len(rows))+b''.join(rows)for rows in groups)
 

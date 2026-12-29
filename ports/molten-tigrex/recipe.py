@@ -29,7 +29,7 @@ def scripts(v,g):
 
 MOD='molten-tigrex'
 LIBRARY='molten'
-VERSION='0.2.0'
+VERSION='0.4.0'
 def ai(v,emc):
  groups=[list(scripts(v,i)) for i in range(21)]
  for i in (4,5,*range(7,12),*range(13,21),*range(23,50)):
@@ -37,6 +37,23 @@ def ai(v,emc):
   groups[0][i]=list(scripts(emc,0))[i]
  for i in (17,19,20):
   groups[1][i]=list(scripts(emc,1))[i]
+ # Mode 17 unlocks the second rage tier. Resolve the removed branch
+ # from the matching GU programs instead of bundling original commands.
+ second,=scripts(emc,17)
+ assert not groups[17] and len(second)==42
+ for i in (12,21,63,67):
+  src=list(scripts(emc,1))[i]
+  target=groups[1][i]
+  attack=bytes((0,7,6))
+  candidates=[(j,src[j:j+len(src)-len(target)+len(attack)]) for j in range(len(target))
+              if target.startswith(attack,j) and src.startswith(target[:j])
+              and src.endswith(target[j+len(attack):])]
+  (j,conditional),=candidates
+  assert len(conditional)>len(attack) and src.replace(conditional,attack)==target
+  assert second.count(conditional)==1
+  if i==12:shared=conditional
+  else:assert shared==conditional
+ groups[17]=[second.replace(shared,attack)]
  res=bytearray(v[:352])
  for j,group in enumerate(groups):
   start=len(res)
@@ -73,28 +90,45 @@ def combat(k,v,etd,emc):
   print('HTS changed bytes',sum(x!=y for x,y in zip(v,b)))
   return bytes(b)
  return v
+def tower_ext(body):
+ # MH4G m11025 stores scale (u16), size distribution, three quest
+ # tuning rows, stamina rank and HP spread. GU places the last two on
+ # opposite sides of the scale/distribution fields. Keep rank separate.
+ path=base/'quest01.arc'
+ record,=(r for r in rows(path) if r[0]==r'quest\m11025' and r[1]==EXT)
+ source=read(path,record)
+ assert source[4:8]==b'v005' and source[52:60]==bytes((100,0,0,65,109,87,4,1))
+ assert len(body)==369 and struct.unpack_from('<H',body,100)[0]==544
+ assert body[109:113] in (bytes((100,0,13,1)),bytes((100,0,0,4)))
+ return body[:19]+b'\x05'+body[20:109]+source[52:55]+source[58:59]+body[113:]
+
 def build(out, run):
  rom = out / 'romfs/nativeNX'
  # The two native hit windows identify the supported retail action table.
- with (ROOT/'04_assets/MH4G exefs/exefs_up/code.bin').open('rb') as fp:
-  fp.seek(0x5fde70)
-  check(struct.unpack('<ff',fp.read(8)) == (236.,282.), 'MH4G 1.2 hit windows')
+ code=(ROOT/'04_assets/MH4G exefs/exefs_up/code.bin').read_bytes()
+ check(struct.unpack_from('<ff',code,0x5fde70)==(236.,282.), 'MH4G 1.2 hit windows')
  src=base/'em080.arc'
  data=base/'em_data.arc'
+ from tune import tune
+ normal=next(v for r in rows(data) if 'em011' in r[0] and (v:=read(data,r))[:3]==b'etd')
  assets=[(r[0],r[1],read(src,r)) for r in rows(src)]
  emd,etd=sorted(read(data,r) for r in rows(data) if 'em080' in r[0])
  assert u(etd,112)==1016 and u(etd,116)==3736
  emc=next(v for n,k,v in assets if n.endswith('em080_cmd'))
  stock=list(member_list(GU/'arc/enemy/em032_00.arc'))
  from skin import textures
- from model import mesh
- from cues import pcm,pel,psl,schedule,powder,FX
+ from model import mesh,visibility,break_table
+ normal_emd=next(v for r in rows(data) if 'em011' in r[0] and (v:=read(data,r))[:3]==b'emd')
+ from cues import pcm,pel,psl,schedule
+ from blast import effects
+ from powder import bind_cloud,shell
+ visibility(emd,run)
  cues,bindings=schedule(assets,stock,run)
  write(out/'dust.pcm',pcm(assets))
  skins=textures(assets,stock)
  q=emit_quest(rom,544,12000544,'Molten Tigrex','大轰龙',arena=True)
  f=rom/'loc/arc/quest/q12000544.arc'
- write(f,arc([(n,k,v[:19]+b'\x05'+v[20:] if k==EXT else v)for n,k,v in member_list(f)]))
+ write(f,arc([(n,k,tower_ext(v) if k==EXT else v)for n,k,v in member_list(f)]))
  q=tower_recipe(rom,q,MOD)
  entries=[];res=[]
  paths=['mod/em032_02','mod/em032_02_tail',None,'mod/em032_02',*['mot/em032_02_'+i for i in '0123'],None,None,None,'mot/em032_02_cam']
@@ -111,10 +145,13 @@ def build(out, run):
   if v[:3]==b'DTT':
    assert v[60:62]==bytes((220,0)) and v[142]==65
    v=v[:60]+etd[160:242]+etd[244:314]+v[212:222]+etd[324:394]+v[292:]
+   v=tune(v,etd,normal)
   if v[:3]==b'DTB':
-   assert abs(struct.unpack_from('<f',v,21)[0]-.9)<1e-6
+   assert v[21:25]==bytes.fromhex('6666663f')
    v=v[:21]+emd[12:16]+v[25:]
+  if v[:3]==b'DTP':v=break_table(v,normal_emd,emd)
   if v[:3]==b'PEL' and n.endswith('02c'):v=pel(v,bindings)
+  if v[:3]==b'PEL' and n.endswith('02u'):v=bind_cloud(v)
   if v[:3]==b'PSL' and 'em032_02' in n:v=psl(v,cues.get(int(n[-1]),{}))
   v=combat(k,v,etd,emc).replace(b'em032_00',b'em032_02')
   if n.startswith('enemy') and not n.startswith('enemy\\em032'):
@@ -127,9 +164,12 @@ def build(out, run):
   if n.startswith('effect\\pel\\em\\em032'):slot(16+int(n.endswith('u')),n)
   if n.startswith('sound\\pts\\em\\em032'):slot(14+int(n.endswith('u')),n)
   if n.endswith('snd_em032_02') and not any(r['slot']==13 for r in res):slot(13,n)
-  if n.endswith('cm202_002') and v[:3]==b'EFL':entries.append((FX,k,powder(v)))
   entries.append((n,k,v))
+ entries.extend(effects(assets,stock,bindings,base,rows,read))
+ entries.extend(list(shell(assets,entries,code)))
  monster=dict(id=544,template=32,name='Molten Tigrex',names=['ティガレックス希少種','Molten Tigrex',None,None,None,None,None,'大轟龍','大轰龙'],resources=res)
  print(sorted(t['slot'] for t in res))
  write(out/'content.json',encode(finish_hunt(rom,monster,q)))
+ ext=(rom/'loc/quest/questData/questData_12000544.ext').read_bytes()
+ assert ext[105:113]==bytes((65,109,87,1,100,0,0,4))
  write(rom/'arc/enemy/em032_02.arc',arc(entries))

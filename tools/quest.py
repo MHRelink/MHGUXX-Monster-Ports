@@ -10,7 +10,7 @@ if not os.getenv("MH_PORT_ROOT"):
 ROOT = Path(os.environ["MH_PORT_ROOT"]).expanduser().resolve()
 from arc_tool import read_entries, unpack_one
 
-GU = ROOT / "04_assets/MHGU_romfs/romfs/nativeNX"
+GU = Path(os.environ.get("MH_PORT_NATIVE", ROOT / "04_assets/MHGU_romfs/romfs/nativeNX"))
 EXT, QDL, GMD = 0x1BBFD18E, 0x00E0BB1C, 0x242BB29A
 
 
