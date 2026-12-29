@@ -1,0 +1,33 @@
+name: Port checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check files and reservations
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          python3 -B tools/source_check.py
+          if [[ "$BASE" =~ ^[0-9a-f]{40}$ && ! "$BASE" =~ ^0+$ ]]; then
+            python3 -B tools/registry.py check --base "$BASE"
+          else
+            python3 -B tools/registry.py check
+          fi
+          python3 -B tools/registry.py render --out "$RUNNER_TEMP/hunts.tsv"
+      - name: Test data and menu without game files
+        run: |
+          python3 -B -m unittest discover -s tests -p 'test_*.py'
+          gcc -std=c11 -O2 -Wall -Wextra -Werror menu/tests/registry_test.c -o "$RUNNER_TEMP/registry"
+          "$RUNNER_TEMP/registry"

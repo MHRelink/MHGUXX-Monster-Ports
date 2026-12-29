@@ -1,0 +1,4 @@
+# Only for rebuilding the three MH4G examples. CI and the menu use the standard library.
+numpy>=2.0
+Pillow>=11.3
+texture2ddecoder==1.0.6

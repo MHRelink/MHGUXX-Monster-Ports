@@ -1,0 +1,27 @@
+{
+  "module": "stygian-zinogre",
+  "name": "狱狼龙 / Stygian Zinogre",
+  "source": "MH4G",
+  "maintainer": "Akumi-xu",
+  "state": "active",
+  "era": "legacy",
+  "species": 313,
+  "icon": {
+    "code": 12000313,
+    "path": "gui/icon/mh4g_stygian_zinogre"
+  },
+  "quests": [
+    {
+      "id": 12000313,
+      "map": 17,
+      "stars": 3,
+      "rem": 91313,
+      "order": 30
+    }
+  ],
+  "items": [],
+  "maps": [],
+  "ranks": [],
+  "paths": [],
+  "hooks": []
+}

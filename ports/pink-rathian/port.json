@@ -1,0 +1,37 @@
+{
+  "module": "pink-rathian",
+  "name": "樱火龙 / Pink Rathian",
+  "source": "MH4G",
+  "maintainer": "Akumi-xu",
+  "state": "active",
+  "era": "legacy",
+  "species": 257,
+  "icon": {
+    "code": 12000257,
+    "path": "gui/icon/mh4g_pink_rathian"
+  },
+  "quests": [
+    {
+      "id": 12000257,
+      "map": 17,
+      "stars": 3,
+      "rem": 91257,
+      "order": 50
+    }
+  ],
+  "items": [],
+  "maps": [],
+  "ranks": [
+    1,
+    2,
+    4
+  ],
+  "paths": [],
+  "hooks": [
+    {
+      "offset": "0xd0ca90",
+      "mode": "before",
+      "scope": "species"
+    }
+  ]
+}

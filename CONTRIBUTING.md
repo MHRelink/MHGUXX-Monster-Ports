@@ -1,0 +1,45 @@
+# 协作与占号 / Collaboration and reservations
+
+## 先预留 / Reserve first
+
+在仓库根目录运行以下命令。把示例名、来源、账号、物种和地图换成实际值。可先审阅并启用仓库内的提交前检查。`git config --local core.hooksPath .githooks` 仅设置当前克隆，已有本地钩子时请手动合并。
+
+Run from the repository root. Replace the example values with the real module ID, title, GitHub login, species and map. Review the optional pre-commit hook before enabling it with `git config --local core.hooksPath .githooks` in a fresh clone. Preserve any existing hooks.
+
+~~~sh
+git fetch origin main
+git switch -c reserve/example-port origin/main
+python -X utf8 tools/registry.py list
+python -X utf8 tools/registry.py reserve --module example-port --name "示例 / Example" --maintainer your-login --source Frontier --era spinoff --species 600 --map 23
+python -X utf8 tools/registry.py check --base origin/main
+git add ports/example-port/port.json
+git commit -m "Reserve example-port"
+git push -u origin reserve/example-port
+~~~
+
+1. **预留**。首个 PR 只改自己目录的 `port.json`。打开的 PR 之间可能同时申请同一编号。先合并者保留，后合并者同步 main 后重选。合并前检查 PR 的最新合并结果。请勿直推 main。
+2. **开发**。从最新 main 新开 `port/<module>` 分支。实现放在自己的目录里，新增 `recipe.py` 自动出现在 4G 构建入口。共享工具、柜台或上游改动请分开评审。登记的负责人负责协调同一怪物。
+3. **接入**。在开发分支把 `reserved` 改成 `active` 后重建入口和怪物。检查实际叠加目录，实测接取、出发、出生、战斗、结算、回城和禁用回退。在 PR 附上宿主版本、混装顺序、实测与未测范围。
+4. **退役**。改为 `retired`，保留旧编号和路径，避免旧存档或旧包指向另一只怪。只有 `active` 会生成菜单条目。不要提交生成表、游戏文件、日志、存档、密钥、SDK、第三方源码、反编译源码或编译产物。
+
+1. **Reserve** only your own `port.json` in the first PR. Open PRs can still request the same ID. The first merged reservation wins. Update the other branch against main and choose another free ID. Check the current merge result before merging. Avoid direct pushes to main.
+2. **Develop** on `port/<module>` from current main. Keep work under your own port. The 4G builder discovers new `recipe.py` files. Submit shared tool, menu and upstream changes for separate review. Coordinate changes with the listed maintainer.
+3. **Activate** on your development branch. Change `reserved` to `active`, rebuild the menu and mod, check the staging tree, then test acceptance, departure, spawn, combat, completion, return and menu fallback. Report the host, module order, coverage and gaps.
+4. **Retire** with `retired`. Preserve IDs and paths for old saves and installations. Only `active` entries reach the menu. Keep generated tables, game data, logs, saves, keys, SDKs, third-party or decompiled code and build outputs out of Git.
+
+## 登记字段 / Claims
+
+| 字段 / Field | 约定 / Convention |
+| --- | --- |
+| `module`, `maintainer`, `source` | 目录名与 mod.ini 的 id 一致，填写负责人和来源作品。Match the directory and mod.ini ID. Identify the owner and source game. |
+| `era` | `modern` = 新时代 / New. `legacy`、`spinoff` = 旧时代 / Old. |
+| `species`, `icon` | 登记完整物种号和独占图标编号、路径。模板可复用。Use the full species ID and a unique icon code and key. Base templates may be shared. |
+| `quests` | 每项写 `id`、`map`、`stars`、`rem`、`order`。可另填 `template`。同一怪物多任务需不同任务号与报酬后五位。Use unique quest IDs and private reward suffixes per hunt. Stars 1–8 control grouping. Order breaks ties by quest ID. |
+| `items`, `ranks` | 新物品 ID、捕获及破坏报酬档位。New item IDs and per-species reward ranks. |
+| `maps` | 只登记自己提供的自制地图基础号。使用同一地图无需重复占号。Only declare custom base maps you provide. Other quests can share them. |
+| `paths` | 相对 romfs/nativeNX 的其余独占路径，使用 /。怪物 ARC、图标、任务 ARC、EXT、QDL 和七种文本会自动登记。Extra exclusive paths relative to romfs/nativeNX. Omit automatically claimed enemy, icon and quest files. |
+| `hooks` | GU 1.4.0 相对偏移、模式、范围。仅按物种过滤的 before/after 可共用，仍需换序混装实测。GU 1.4.0 relative offset, mode and scope. Only species-scoped before/after handlers can share a location. Test both loading orders. |
+
+`check --base origin/main` 保留已合入的占用。`check --mods` 读取隔离构建目录下的模块，不根据启用表过滤。分别检查所有权、声明与实际文件、地图依赖及任务 ARC 与散装文件。登记检查无法发现所有代码行为或 ARC 内部共享资源冲突，仍需审查和实测。共享菜单的七处入口由菜单独占。
+
+`check --base origin/main` preserves merged claims. `check --mods` examines all modules in the staged tree regardless of enabled state. It checks ownership, declared resources, map dependencies and consistency between quest archives and loose data. Review runtime behavior and shared internal archive paths separately. Seven Pub hooks are reserved for the menu.

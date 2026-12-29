@@ -1,0 +1,37 @@
+{
+  "module": "azure-rathalos",
+  "name": "苍火龙 / Azure Rathalos",
+  "source": "MH4G",
+  "maintainer": "Akumi-xu",
+  "state": "active",
+  "era": "legacy",
+  "species": 258,
+  "icon": {
+    "code": 12000258,
+    "path": "gui/icon/mh4g_azure_rathalos"
+  },
+  "quests": [
+    {
+      "id": 12000258,
+      "map": 17,
+      "stars": 3,
+      "rem": 91258,
+      "order": 60
+    }
+  ],
+  "items": [],
+  "maps": [],
+  "ranks": [
+    1,
+    2,
+    4
+  ],
+  "paths": [],
+  "hooks": [
+    {
+      "offset": "0xd0ca90",
+      "mode": "before",
+      "scope": "species"
+    }
+  ]
+}

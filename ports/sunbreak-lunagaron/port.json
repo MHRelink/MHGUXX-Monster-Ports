@@ -1,0 +1,33 @@
+{
+  "module": "sunbreak-lunagaron",
+  "name": "冰狼龙 / Lunagaron",
+  "source": "Sunbreak",
+  "maintainer": "Akumi-xu",
+  "state": "active",
+  "era": "modern",
+  "species": 181,
+  "icon": {
+    "code": 12000133,
+    "path": "gui/icon/lunagaron_mr"
+  },
+  "quests": [
+    {
+      "id": 12000133,
+      "map": 17,
+      "stars": 3,
+      "rem": 91181,
+      "order": 20
+    }
+  ],
+  "items": [],
+  "maps": [],
+  "ranks": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "paths": [],
+  "hooks": []
+}

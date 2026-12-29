@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+if ! git diff --quiet -- ports; then
+    echo "Stage the complete port changes before validating." >&2
+    exit 1
+fi
+python -B -X utf8 tools/source_check.py
+if git rev-parse --verify --quiet refs/remotes/origin/main >/dev/null
+then
+    python -B -X utf8 tools/registry.py check --base origin/main
+else
+    python -B -X utf8 tools/registry.py check
+fi

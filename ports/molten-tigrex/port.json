@@ -1,0 +1,31 @@
+{
+  "module": "molten-tigrex",
+  "name": "大轰龙 / Molten Tigrex",
+  "source": "MH4G",
+  "maintainer": "Akumi-xu",
+  "state": "active",
+  "era": "legacy",
+  "species": 544,
+  "icon": {
+    "code": 12000544,
+    "path": "gui/icon/mh4g_molten_tigrex"
+  },
+  "quests": [
+    {
+      "id": 12000544,
+      "map": 17,
+      "stars": 3,
+      "rem": 91544,
+      "order": 40
+    }
+  ],
+  "items": [],
+  "maps": [],
+  "ranks": [
+    1,
+    2,
+    4
+  ],
+  "paths": [],
+  "hooks": []
+}

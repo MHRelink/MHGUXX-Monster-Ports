@@ -1,0 +1,42 @@
+{
+  "module": "anjanath-lab",
+  "name": "蛮颚龙 / Anjanath",
+  "source": "Iceborne",
+  "maintainer": "Akumi-xu",
+  "state": "active",
+  "era": "modern",
+  "species": 180,
+  "icon": {
+    "code": 12000100,
+    "path": "gui/icon/anjanath_mr"
+  },
+  "quests": [
+    {
+      "id": 12000100,
+      "map": 17,
+      "stars": 3,
+      "rem": 91180,
+      "order": 10
+    }
+  ],
+  "items": [
+    3180,
+    3181,
+    3182,
+    3183,
+    3184,
+    3185,
+    3186,
+    3187
+  ],
+  "maps": [],
+  "ranks": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "paths": [],
+  "hooks": []
+}
