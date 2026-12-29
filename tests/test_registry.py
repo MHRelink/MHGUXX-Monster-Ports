@@ -108,6 +108,10 @@ class Claims(unittest.TestCase):
         with patch.object(reg.subprocess,'check_output',git):
             self.a['quests'][0]['map']=23
             reg.check_base('main',self.data,reg.validate(self.data)[1])
+            self.b['runtime_module']='one'
+            with self.assertRaisesRegex(ValueError,'active runtime_module'):
+                reg.check_base('main',self.data,reg.validate(self.data)[1])
+            del self.b['runtime_module']
             self.a['quests'][0]['rem']=92000
             with self.assertRaisesRegex(ValueError,'belongs'):
                 reg.check_base('main',self.data,reg.validate(self.data)[1])
@@ -122,36 +126,77 @@ class Claims(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'owned by one'):
                 reg.check_mods(Path(tmp),self.data)
 
+    def test_runtime_owner(self):
+        claims=reg.validate(self.data)[1]
+        self.b.update(runtime_module='one')
+        table,actual,_=reg.validate(self.data)
+        self.assertEqual(claims,actual)
+        self.assertIn('one\t12000202\t202\tmh.legacy\t3\t17',table)
+        for change in (dict(runtime_module='two'),dict(runtime_module='missing'),
+                       dict(maintainer='other'),dict(state='reserved')):
+            with self.subTest(change=change),self.assertRaisesRegex(ValueError,'runtime_module'):
+                reg.validate({'one':self.a,'two':dict(self.b,**change)})
+        self.a.update(runtime_module='two')
+        with self.assertRaisesRegex(ValueError,'runtime_module'):
+            self.check()
+
+    def stage(self,folder,port):
+        root=folder/'romfs/nativeNX'
+        _,claims,_=reg.validate(self.data)
+        for (kind,key),owner in claims.items():
+            if kind=='path' and owner==port['module'] and key.endswith(('.tex','.arc','.gmd')):
+                (root/key).parent.mkdir(parents=True,exist_ok=True)
+                (root/key).touch()
+        (folder/'mod.ini').write_text('[mod]\nid=one\n')
+        sid=port['species']
+        qid=12000000+sid
+        q=dict(quest_id=qid,category='hub',star=3,icons=[qid],required_species=sid)
+        m=dict(id=sid,icon_texture=port['icon'])
+        rows=make_quest(qid,17,0,sid,1)
+        for key,body in rows.items():
+            name,typ=key
+            if typ==mp.BOSS:
+                continue
+            if typ==mp.QDL:
+                data=bytearray(body)
+                for i in (7,8,9):
+                    struct.pack_into('<16s',data,12+(i+1)*20,f'rem_{i}{91000+sid}'.encode())
+                struct.pack_into('<16s',data,12+13*20,f'supp_{qid}'.encode())
+                body=rows[key]=bytes(data)
+            path=root/(name.replace('\\','/')+('.ext' if typ==mp.EXT else '.qdl'))
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(body)
+        arc=root/f'loc/arc/quest/q{qid}.arc'
+        arc.write_bytes(mp.encode_arc(rows))
+        return m,q,arc
+
+    def test_shared_runtime(self):
+        self.b.update(runtime_module='one',ranks=[3],items=[3101])
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)/'one'
+            m,q,_=self.stage(folder,self.a)
+            n,t,_=self.stage(folder,self.b)
+            n['texture']=n.pop('icon_texture')
+            d=dict(monsters=[n,m],quests=[q,t],items=[dict(id=3101)],rewards=[dict(species=202,rank=3)])
+            def check(**changes):
+                (folder/'content.json').write_text(json.dumps(dict(d,**changes)))
+                reg.check_mods(Path(tmp),self.data)
+            check()
+            for change in (dict(monsters=[m,m]),dict(quests=[q,dict(t,required_species=201)]),
+                           dict(items=[]),dict(rewards=[dict(species=201,rank=3)]),
+                           dict(monsters=[m,dict(n,texture=m['icon_texture'])])):
+                with self.subTest(change=change),self.assertRaises(ValueError):
+                    check(**change)
+            del self.b['runtime_module']
+            with self.assertRaisesRegex(ValueError,'owned by two'):
+                check()
+
     def test_mixed_arc(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder=Path(tmp)/'one'
-            root=folder/'romfs/nativeNX'
-            _,claims,_=reg.validate(self.data)
-            for (kind,key),owner in claims.items():
-                if kind=='path' and owner=='one' and key.endswith(('.tex','.arc','.gmd')):
-                    (root/key).parent.mkdir(parents=True,exist_ok=True)
-                    (root/key).touch()
-            (folder/'mod.ini').write_text('[mod]\nid=one\n')
-            qid=12000201
-            q=dict(quest_id=qid,category='hub',star=3,icons=[qid],required_species=201)
-            m=dict(id=201,icon_texture=self.a['icon'])
+            m,q,arc=self.stage(folder,self.a)
+            qid=q['quest_id']
             (folder/'content.json').write_text(json.dumps(dict(monsters=[m],quests=[q])))
-            rows=make_quest(qid,17,0,201,1)
-            for key,body in rows.items():
-                name,typ=key
-                if typ==mp.BOSS:
-                    continue
-                if typ==mp.QDL:
-                    data=bytearray(body)
-                    for i in (7,8,9):
-                        struct.pack_into('<16s',data,12+(i+1)*20,f'rem_{i}91201'.encode())
-                    struct.pack_into('<16s',data,12+13*20,b'supp_12000201')
-                    body=rows[key]=bytes(data)
-                path=root/(name.replace('\\','/')+('.ext' if typ==mp.EXT else '.qdl'))
-                path.parent.mkdir(parents=True,exist_ok=True)
-                path.write_bytes(body)
-            arc=root/'loc/arc/quest/q12000201.arc'
-            arc.write_bytes(mp.encode_arc(rows))
             reg.check_mods(Path(tmp),self.data)
             arc.write_bytes(mp.encode_arc(make_quest(qid,23,1,201,2)))
             with self.assertRaisesRegex(ValueError,'inconsistent quest ARC'):
