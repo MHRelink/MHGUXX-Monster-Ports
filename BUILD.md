@@ -17,6 +17,12 @@ python -B -X utf8 tools/build_menu.py @native --out out/menu
 
 To package the menu, append `--zip out/HuntCollections_v1.3-Recomp.zip --notes menu/INSTALL.txt` to the last command. One ZIP contains both platform libraries. The builder generates `hunts.tsv` from all active claims. No monster package writes this table. Building the menu requires no game assets.
 
+## 边境 Z 眠鸟三种 / MHF-Z Hypnocatrice trio
+
+[眠鸟、苍眠鸟、苍白眠鸟](ports/hypnoc-forest/README.md#build)分别登记，由 `ports/hypnoc-forest/build.py` 一次生成一个 Relink WASM 模块。用上面的命令重建酒馆，将两份输出的 `runtime_mods` 合并到空测试目录后运行 `python -B -X utf8 tools/registry.py check --mods out/play/runtime_mods`。
+
+Follow the [Hypnocatrice build instructions](ports/hypnoc-forest/README.md#build) for the three MHF-Z hunts. The dedicated builder emits one WASM module. Build the Pub from the same checkout, combine both `runtime_mods` trees in an empty staging directory and run the registry check above.
+
 ## 4G 构建 / MH4G recipes
 
 这三套配方使用本机 MHGU 1.4.0 和日版 MH4G 1.2。把 `PORT_INPUT` 设为本地 `04_assets` 的父目录，放在仓库外。另在本地 Python 虚拟环境中安装依赖。请勿启用 Python 的 -O 优化。纹理压缩使用 Pillow，重建结果可能与旧本机工具的压缩细节不同。
