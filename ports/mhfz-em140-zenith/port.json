@@ -1,0 +1,36 @@
+{
+  "module": "mhfz-em140-zenith",
+  "name": "辿异种司银龙 / Zenith Harudomerugu",
+  "source": "MHF-Z",
+  "maintainer": "a3905579045-alt",
+  "state": "reserved",
+  "era": "spinoff",
+  "species": 586,
+  "icon": {
+    "code": 19842,
+    "path": "gui/shiginryu/em074_02"
+  },
+  "quests": [
+    {
+      "id": 11914002,
+      "map": 16,
+      "stars": 4,
+      "rem": 14002,
+      "order": 11914002,
+      "template": 11408
+    }
+  ],
+  "items": [
+    23145
+  ],
+  "maps": [],
+  "ranks": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "paths": [],
+  "hooks": []
+}
