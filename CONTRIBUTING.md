@@ -32,6 +32,7 @@ git push -u origin reserve/example-port
 | 字段 / Field | 约定 / Convention |
 | --- | --- |
 | `module`, `maintainer`, `source` | 目录名与 mod.ini 的 id 一致，填写负责人和来源作品。Match the directory and mod.ini ID. Identify the owner and source game. |
+| `runtime_module` | 可选：共用一个运行包的副形态只在此指定主登记名。主副需同负责人、同状态，不能链式引用。仍逐物种占号；酒馆使用主包 ID，`--mods` 核对主目录中的合并清单与资源。Optional for a form shipped in another registration’s module. Point directly to a primary with the same maintainer and state. Keep claims separate; use the primary’s mod.ini ID, combined content.json and RomFS. |
 | `era` | `modern` = 新时代 / New. `legacy`、`spinoff` = 旧时代 / Old. |
 | `species`, `icon` | 登记完整物种号和独占图标编号、路径。模板可复用。Use the full species ID and a unique icon code and key. Base templates may be shared. |
 | `quests` | 每项写 `id`、`map`、`stars`、`rem`、`order`。可另填 `template`。同一怪物多任务需不同任务号与报酬后五位。Use unique quest IDs and private reward suffixes per hunt. Stars 1–8 control grouping. Order breaks ties by quest ID. |
