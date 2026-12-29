@@ -1,0 +1,40 @@
+{
+  "module": "mhfz-em140",
+  "name": "司银龙 / Harudomerugu",
+  "source": "MHF-Z",
+  "maintainer": "a3905579045-alt",
+  "state": "reserved",
+  "era": "spinoff",
+  "species": 330,
+  "icon": {
+    "code": 19841,
+    "path": "gui/shiginryu/em074_01"
+  },
+  "quests": [
+    {
+      "id": 11914001,
+      "map": 3,
+      "stars": 1,
+      "rem": 14001,
+      "order": 11914001,
+      "template": 11408
+    }
+  ],
+  "items": [
+    23140,
+    23141,
+    23142,
+    23143,
+    23144
+  ],
+  "maps": [],
+  "ranks": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "paths": [],
+  "hooks": []
+}
