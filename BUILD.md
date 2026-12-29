@@ -23,6 +23,12 @@ To package the menu, append `--zip out/HuntCollections_v1.3-Recomp.zip --notes m
 
 Follow the [Hypnocatrice build instructions](ports/hypnoc-forest/README.md#build) for the three MHF-Z hunts. The dedicated builder emits one WASM module. Build the Pub from the same checkout, combine both `runtime_mods` trees in an empty staging directory and run the registry check above.
 
+## 边境 Z 司银龙两型 / MHF-Z Harudomerugu
+
+[标准型与辿异型](ports/mhfz-em140/README.md)共用一个 `mhfz-em140` WASM。按该页说明构建两型和酒馆，使用同一分支生成的 `hunts.tsv`，无需另建 `mhfz-em140-zenith` 运行目录。
+
+Follow the [Harudomerugu build instructions](ports/mhfz-em140/README.md) for both forms. Use the Pub catalog from the same checkout. Install only one `mhfz-em140` WASM, not a second module for Zenith.
+
 ## 4G 构建 / MH4G recipes
 
 这三套配方使用本机 MHGU 1.4.0 和日版 MH4G 1.2。把 `PORT_INPUT` 设为本地 `04_assets` 的父目录，放在仓库外。另在本地 Python 虚拟环境中安装依赖。请勿启用 Python 的 -O 优化。纹理压缩使用 Pillow，重建结果可能与旧本机工具的压缩细节不同。
