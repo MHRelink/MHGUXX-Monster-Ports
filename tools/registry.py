@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Coordinate one independently installable monster per folder. Python 3.10+."""
+"""Coordinate one species reservation per folder. Python 3.10+."""
 import argparse
 import configparser
 import json
@@ -91,7 +91,13 @@ def validate(data):
         owners[kind,key] = mid
     for mid,p in data.items():
         try:
-            fields(p, FIELDS)
+            fields(p, FIELDS + (' runtime_module' if 'runtime_module' in p else ''))
+            runtime = p.get('runtime_module', mid)
+            if 'runtime_module' in p:
+                parent = data.get(clean_name(runtime))
+                require(parent and 'runtime_module' not in parent and
+                        parent['maintainer']==p['maintainer'] and parent['state']==p['state'],
+                        'runtime_module must name a direct owner with the same maintainer and state')
             require(clean_name(mid) == p['module'], 'module must match the folder')
             for name in ('name','source','maintainer'):
                 s = p[name]
@@ -149,7 +155,7 @@ def validate(data):
                 star = integer(q['stars'],1,8)
                 sort = integer(q['order'],0,99_999_999)
                 if p['state'] == 'active':
-                    routes.append((sort,qid,mid,sid,ERAS[p['era']],star,m))
+                    routes.append((sort,qid,runtime,sid,ERAS[p['era']],star,m))
         except (KeyError, ValueError, TypeError) as e:
             raise ValueError(f'{mid}: {e}') from e
     for mid,p in data.items():
@@ -180,12 +186,16 @@ def check_base(ref, data, claims):
             require(claims.get(key)==module, f'{key} belongs to {module}. Retire instead of recycling.')
         for mid,p in old.items():
             require(data[mid]['species']==p['species'],f'{mid}: species changed')
+            if p['state']=='active':
+                require(data[mid].get('runtime_module',mid)==p.get('runtime_module',mid),
+                        f'{mid}: active runtime_module changed')
 
 
 def check_mods(root, data):
     """Optional local audit. Reads unpacked build inputs only, never ZIPs."""
     require(root.is_dir(),'expected a runtime_mods directory')
     table, claims, _ = validate(data)
+    runtime = {mid:p.get('runtime_module',mid) for mid,p in data.items()}
     paths, seen, providers = {}, set(), set()
     for folder in sorted(root.iterdir()):
         if not (folder/'mod.ini').is_file():
@@ -196,7 +206,7 @@ def check_mods(root, data):
             if f.is_file():
                 key=f.relative_to(rom).as_posix().casefold()
                 owner=claims.get(('path',key))
-                require(owner==mod or (owner is None and mod not in data),
+                require(runtime.get(owner)==mod or (owner is None and mod not in data),
                         f'{mod}: {key} owned by {owner or "no port (add to paths)"}')
                 require(key not in paths,f'{mod} and {paths.get(key)} overlay {key}')
                 paths[key]=mod
@@ -209,32 +219,40 @@ def check_mods(root, data):
             require(not file.exists() or not parse(file.read_text('utf-8-sig')).get('monsters'),
                     f'{mod}: unregistered monster module')
             continue
-        p=data[mod]
+        require(runtime[mod]==mod,f'{mod}: install under {runtime[mod]}')
+        members = [data[mid] for mid,owner in runtime.items() if owner==mod]
         ini=configparser.ConfigParser(interpolation=None)
         ini.read(folder/'mod.ini',encoding='utf-8-sig')
-        require(ini['mod']['id']==mod and p['state']!='retired',f'{mod}: module ID or state')
+        require(ini['mod']['id']==mod and data[mod]['state']!='retired',f'{mod}: module ID or state')
         d=parse(file.read_text('utf-8-sig'))
-        m,=d['monsters']
-        sid=p['species']
-        require(m['id']==sid,f'{mod}: species mismatch')
-        tex=m['icon_texture']
-        require(tex['code']==p['icon']['code'] and
-                pathkey(tex['path'].replace('\\','/'))==pathkey(p['icon']['path']),f'{mod}: icon mismatch')
-        require(sorted(i['id'] for i in d.get('items',[]))==sorted(p['items']),f'{mod}: item list')
-        require(sorted(i['id'] for i in d.get('maps',[]))==sorted(p['maps']),f'{mod}: map providers')
-        ranks = list(range(5)) if 'rewards' in m.get('controller',{}) else []
-        for reward in d.get('rewards',[]):
-            require(reward['species']==sid,f'{mod}: reward species')
-            ranks.append(reward['rank'])
-        require(sorted(ranks)==sorted(p['ranks']),f'{mod}: capture/break ranks {ranks}')
+        monsters = d['monsters']
+        require(sorted(m['id'] for m in monsters)==sorted(p['species'] for p in members),
+                f'{mod}: species mismatch')
+        for key in ('items','maps'):
+            require(sorted(i['id'] for i in d.get(key,[]))==sorted(i for p in members for i in p[key]),
+                    f'{mod}: {key} mismatch')
+        ranks = [(r['species'],r['rank']) for r in d.get('rewards',[])]
+        for m in monsters:
+            sid=m['id']
+            icon=data[claims['species',sid]]['icon']
+            require(('icon_texture' in m) != ('texture' in m), f'{mod}: expected one icon for {sid}')
+            tex=m.get('texture',m.get('icon_texture'))
+            require(tex['code']==icon['code'] and pathkey(tex['path'].replace('\\','/'))==pathkey(icon['path']),
+                    f'{mod}: icon mismatch for {sid}')
+            if 'rewards' in m.get('controller',{}):
+                ranks.extend((sid,i) for i in range(5))
+        require(sorted(ranks)==sorted((p['species'],r) for p in members for r in p['ranks']),
+                f'{mod}: capture/break ranks {ranks}')
         qs=d['quests']
-        require(sorted(q['quest_id'] for q in qs)==sorted(q['id'] for q in p['quests']),f'{mod}: quests')
-        providers.update(p['maps'])
+        records=[rec for p in members for rec in p['quests']]
+        require(sorted(q['quest_id'] for q in qs)==sorted(q['id'] for q in records),f'{mod}: quests')
         for (kind,key),owner in claims.items():
-            if kind=='path' and owner==mod:
+            if kind=='path' and runtime[owner]==mod:
                 require(paths.get(key)==mod, f'{mod}: missing {key}')
-        for rec in p['quests']:
+        for rec in records:
             qid, raw = rec['id'],rec['map']
+            p=data[claims['quest',qid]]
+            sid=p['species']
             q,=(v for v in qs if v['quest_id']==qid)
             require(q['category']=='hub' and q['required_species']==sid and 'pub_menu' not in q and
                     q['star'] in (*range(1,8),*range(11,15)) and p['icon']['code'] in q['icons'],
@@ -255,7 +273,9 @@ def check_mods(root, data):
             require(arc.get((f'loc\\quest\\questData\\questData_{qid}',EXT))==ext and
                     arc.get((f'loc\\quest\\questLink\\questLink_{qid}',QDL))==qdl and
                     (BOSS_DIR+spawn.decode('ascii'),BOSS) in arc, f'{mod}: inconsistent quest ARC {qid}')
-        seen.add(mod)
+        for p in members:
+            providers.update(p['maps'])
+            seen.add(p['module'])
     require(seen,'no registered ports in runtime_mods')
     for mod in seen:
         for q in data[mod]['quests']:
