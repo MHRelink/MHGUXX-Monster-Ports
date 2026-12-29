@@ -1,0 +1,27 @@
+{
+  "module": "mhfz-em078",
+  "name": "苍眠鸟 / Breeding Hypnocatrice",
+  "source": "MHF-Z",
+  "maintainer": "a3905579045-alt",
+  "state": "reserved",
+  "era": "spinoff",
+  "species": 430,
+  "icon": {
+    "code": 19778,
+    "path": "gui/hypnoc/em174_01"
+  },
+  "quests": [
+    {
+      "id": 11974002,
+      "map": 78,
+      "stars": 2,
+      "rem": 74002,
+      "order": 11974002
+    }
+  ],
+  "items": [],
+  "maps": [],
+  "ranks": [],
+  "paths": [],
+  "hooks": []
+}
