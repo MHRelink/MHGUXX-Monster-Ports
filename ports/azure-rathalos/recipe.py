@@ -7,7 +7,7 @@ from fourth_gen import apply as finish_hunt
 from source import bm, ctr, scripts, u
 MOD='azure-rathalos'
 LIBRARY='azure'
-VERSION='0.2.0'
+VERSION='0.4.0'
 def texture(v,source):
  import texwrite as tx
  from PIL import Image,ImageFilter
@@ -82,11 +82,17 @@ def combat(slot,v,t):
   assert d[318:334]==t[3684:3700]==d[374:390] and d[334:350]==t[452:468]
   assert struct.unpack_from('<4f',t,436)==(700,1150,1900,4000)
   d[318:334]=t[436:452]
-  assert u(t,3748)==1000 and struct.unpack_from('<H',d,624)[0]==800
+  assert u(t,u(t,64)+4)+8*4==3744 and u(t,3748)==1000
+  assert struct.unpack_from('<3H',t,u(t,3744))==(100,800,65535)
+  assert struct.unpack_from('<I4H',d,620)==(4,800,800,100,65535)
   d[624:626]=t[3748:3750]
   assert struct.unpack_from('<3H',d,980)==(1080,1080,1800)
   d[980:986]=t[3988:3994]
   d[430:486]=t[528:584]
+  assert struct.unpack_from('<HH3f',t,528)[:2]==(450,5400)
+  assert u(t,584)==3000 and struct.unpack_from('<HI',d,554)==(4800,6)
+  assert d[640:860]==t[3760:3980]
+  d[554:556]=t[584:586]
   d[860:964]=t[596:700]
  elif slot==26:
   assert u(t,112)==976 and u(t,116)==3176 and u(v,8)==64
@@ -111,10 +117,27 @@ def combat(slot,v,t):
     pos+=48
  return bytes(d)
 
+def bodydata(gu,emd,etd):
+ # EMD stores zero where GU uses FFFF for an unused second joint.
+ # Keep GU collision flags, geometry, sever gate and part ID unchanged.
+ assert gu[:4]==b'BDD\0' and u(gu,8)==32 and u(emd,32)==196 and u(emd,36)==1648
+ offset=u(emd,32)+4*44
+ stock=16+4*44
+ assert struct.unpack_from('<8H',emd,offset)==(144,0,1,7,7,0,1,0)
+ assert struct.unpack_from('<8H',gu,stock)==(144,65535,1,4,7,0,1,0)
+ assert emd[offset+8:offset+44]==gu[stock+8:stock+44]
+ assert tuple(etd[u(etd,28)+70:u(etd,28)+73])==(40,40,35)
+ assert tuple(etd[u(etd,28)+40:u(etd,28)+43])==(22,22,20)
+ for i in range(32):
+  a=u(emd,32)+44*i;b=16+44*i
+  assert emd[a:a+2]==gu[b:b+2] and emd[a+8:a+16]==gu[b+8:b+16]
+  if i!=4:assert emd[a+6:a+8]==gu[b+6:b+8]
+ return gu[:stock+6]+emd[offset+6:offset+8]+gu[stock+8:]
+
 def motions(mot,gu):
- # Keep GU 1090 alongside the 4G-only actions. Each track stores two
+ # Keep GU 1091 alongside the 4G-only actions. Each track stores two
  # absolute file offsets. Four event arrays follow the keyframe data.
- slot=12+66*4
+ slot=8+67*4
  assert not u(mot,slot) and u(gu,slot)==2272
  head=u(gu,slot)
  lo,hi=u(gu,head),u(gu,u(gu,slot+4))
@@ -133,26 +156,70 @@ def motions(mot,gu):
    struct.pack_into('<I',dst,at,p+delta)
  return bytes(dst)
 
+def encounter(ext,quest,code):
+ # 10917 em004 at slot zero. Keep GU battle rank separate from the menu.
+ assert quest[4:8]==b'v005' and struct.unpack_from('<H',quest,192)[0]==10917
+ assert struct.unpack_from('<IHHI',quest,204)==(1,4,1,0)
+ assert quest[52:60]==bytes((100,0,28,61,102,82,4,2)) and quest[60:68]==bytes(8)
+ p=u(code,0xe1a424+4*quest[54])-0x100000
+ assert list(struct.iter_unpack('<3H',code[p:p+48]))==[
+  (60,95,97),(60,98,100),(100,101,105),(100,106,110),
+  (290,111,115),(290,116,120),(40,121,122),(60,123,125)]
+ assert code[p+48:p+50]==bytes((255,255))
+ assert ext[18:21]==bytes((3,0,9)) and ext[109:113]==bytes((100,0,13,1))
+ # GU row 12 spans 95..125. size4g.h maps the real call's seed to this row.
+ return ext[:19]+bytes((quest[139],))+ext[20:109]+quest[52:54]+bytes((12,quest[58]))+ext[113:]
+
 def build(out, run):
  rom=out/'romfs/nativeNX'
+ code=(ROOT/'04_assets/MH4G exefs/exefs_up/code.bin').read_bytes()
+ for cmp_at,load_at,request in [(0x6cf7fc,0x6cf8ac,1092),(0x6cf9ec,0x6cfa40,1046)]:
+  assert u(code,cmp_at-0x100000)==0xe3500004
+  ins=u(code,load_at-0x100000)
+  assert ins>>12==0xe59f1 and u(code,load_at+8+(ins&4095)-0x100000)==request
  src=list(ctr('em004.arc'))
- t=next(v for n,v in ctr('em_data.arc',lambda n:'em004' in n) if v[:3]==b'etd')
+ emd,t=sorted((v for n,v in ctr('em_data.arc',lambda n:n.endswith('em004'))),key=lambda v:v[:3])
+ assert emd[:3]==b'emd' and t[:3]==b'etd'
  cmd=next(v for n,v in src if v[:3]==b'EMC')
  mot=next(v for n,v in src if n.endswith('em002_4') and v[:3]==b'LMT')
- assert [u(mot,u(mot,12+4*i)+8) for i in (22,68)]==[121,73]
+ assert [u(mot,u(mot,8+4*i)+8) for i in (7,22,32,56,68,69)]==[139,135,31,201,73,73]
+ # MH4G uses the em004 mode-zero follow-up. GU 7/112 requests mode 37
+ # which does not exist in the paired stock shell00 set.
+ assert u(code,0x6cfa8c-0x100000)==0xe3a03000
+ # 7/112 end check -> MH4G aerial recovery (state 3, request 0/6).
+ # Keep the callback limited to the revision for which both paths match.
+ for at,word in ((0x6cfa98,0xebfded5b),(0x6cfb4c,0x1b09bd41),
+                 (0x93f060,0xe3a01003),(0x93f064,0xebff03ea),
+                 (0x93f070,0xe3a07006),(0x93f0a8,0xebfee5c9)):
+  assert u(code,at-0x100000)==word
  model=next(v for n,v in src if v[:4]==b'MOD\0')
  entries=[];resources=[]
  retail=list(member_list(GU/'arc/enemy/em002_00.arc'))
+ shots={n.split('\\')[-1]:v for n,k,v in retail if n.startswith('shell\\em\\em002_00_shell00\\')}
+ assert not any(name.endswith('037') for name in shots)
+ assert struct.unpack_from('<f',shots['em002_00_00_sh000'],60)==(60.,)
+ assert struct.unpack_from('<3f',shots['em002_00_00_sh000'],88)==(0.,-80.,80.)
  for n,k,v in retail:
   slot=None
   if n.startswith('enemy\\em002\\em002_00\\mod\\'):
    if k==0x58a15856:
     slot=int(n.endswith('_tail'))
-    if not slot:assert sorted(model[128:1088:24])==sorted(v[132:1092:24])
+    from mesh import convert
+    geometry=next(w for key,w in src if key==r'enemy\em004\mod\em004'+('_tail' if slot else '') and w[:4]==b'MOD\0')
+    v=convert(geometry,v,bool(slot))
+    if not slot:
+     assert sorted(model[128:1088:24])==sorted(v[132:1092:24])
+     assert 14 not in model[128:1088:24] and 14 not in v[132:1092:24]
    if k==0x7cd0e77e:slot=3
    if n.endswith('_BM'):v=texture(v,src)
    n=n.replace('em002_00','em002_01')
    if k in (0x2749c8a8,0x7cd0e77e,0x58a15856):v=v.replace(b'em002_00',b'em002_01')
+  elif k==0x76820d81 and n.endswith(tuple('em001_00_'+str(i) for i in range(4))):
+   from curves import graft
+   bank=int(n[-1]);slot=4+bank
+   original=next(w for key,w in src if key.endswith('em001_'+str(bank)) and w[:3]==b'LMT')
+   n=rf'enemy\em002\em002_01\mot\em002_01_{bank}'
+   v=graft(original,v,bank)
   elif k==0x76820d81 and n.endswith('em002_00_4'):
    n=n.replace('em002_00','em002_01')
    slot=8;v=motions(mot,v)
@@ -162,6 +229,9 @@ def build(out, run):
    mef=next(w for key,w in src if key.endswith('em002_1') and w[:3]==b'MEF')
    pel=next(w for key,_,w in retail if key.endswith('em002_00u') and w[:3]==b'PEL')
    v=sequence(v,mot,mef,pel)
+  elif k==0x1ac7b52d and n.endswith('em002_00_bodydata'):
+   slot=30;n=n.replace('em002_00','em002_01')
+   v=bodydata(v,emd,t)
   elif k==0x3aabba02:
    n=r'enemy\cmd_tbl\em002_01_cmdtbl';slot=37;v=commands(v,cmd)
   elif n.startswith('enemy\\') and k in (0x70bb64ba,0x5653c1b0,0x48e8ac29,0x33a84e14):
@@ -170,11 +240,12 @@ def build(out, run):
    v=combat(slot,v,t)
   if slot is not None:resources.append(dict(slot=slot,path=n))
   entries.append((n,k,v))
- assert sorted(r['slot'] for r in resources)==[0,1,3,8,22,26,28,33,37,46,47,48,49,50]
+ assert sorted(r['slot'] for r in resources)==[0,1,3,4,5,6,7,8,22,26,28,30,33,37,46,47,48,49,50]
  write(rom/'arc/enemy/em002_01.arc',arc(entries))
  q=emit_quest(rom,258,12000258,'Azure Rathalos','苍火龙',arena=True)
  path=rom/'loc/arc/quest/q12000258.arc'
- write(path,arc([(n,k,v[:19]+b'\5'+v[20:] if k==EXT else v) for n,k,v in member_list(path)]))
+ original=next(v for _,v in ctr('quest01.arc',lambda n:n==r'quest\m10917'))
+ write(path,arc([(n,k,encounter(v,original,code) if k==EXT else v) for n,k,v in member_list(path)]))
  q=tower_recipe(rom,q,MOD)
  m=dict(id=258,template=2,name='Azure Rathalos',names=['リオレウス亜種','Azure Rathalos',None,None,None,None,None,'蒼火龍','苍火龙'],resources=resources)
  write(out/'content.json',encode(finish_hunt(rom,m,q)))

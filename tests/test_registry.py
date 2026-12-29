@@ -88,6 +88,45 @@ class Claims(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'hook'):
                 self.check()
 
+    def test_three_species_and_two_result_overrides(self):
+        self.data['three'] = port('three',203)
+        selector = dict(offset='0x684b4',mode='before',scope='species')
+        for p in self.data.values():
+            p['hooks']=[dict(selector)]
+        a,b = '0xb0a30','0x75338'
+        self.a['hooks'].append(dict(selector,offset=a,mode='exclusive'))
+        self.b['hooks'].append(dict(selector,offset=b,mode='exclusive'))
+        for order in (self.data,dict(reversed(self.data.items()))):
+            _,_,hooks = reg.validate(order)
+            self.assertEqual(set(hooks[0x684b4]),set(order))
+            for offset in (a,b):
+                other = deepcopy(order)
+                other['three']['hooks'].append(dict(selector,offset=offset))
+                with self.assertRaisesRegex(ValueError,offset):
+                    reg.validate(other)
+            # A new callback that can replace the shared roll must never
+            # silently displace the two remaining species.
+            other = deepcopy(order)
+            other['three']['hooks'][0]['mode']='exclusive'
+            with self.assertRaisesRegex(ValueError,'0x684b4'):
+                reg.validate(other)
+
+    def test_extended_patch(self):
+        first = dict(offset='0x3000',mode='exclusive',scope='species',size=8)
+        self.a['hooks']=[first]
+        self.b['hooks']=[dict(offset='0x3008',mode='before',scope='species')]
+        self.check()
+        self.b['hooks'][0]['offset']='0x3004'
+        for ordered in (self.data,dict(reversed(self.data.items()))):
+            with self.assertRaisesRegex(ValueError,'0x3004'):
+                reg.validate(ordered)
+        self.b['hooks']=[]
+        for change in (dict(offset='0x3bb314'),dict(size=6),dict(size=0),
+                       dict(mode='after'),dict(offset='0xfffffffc')):
+            self.a['hooks']=[dict(first,**change)]
+            with self.assertRaisesRegex(ValueError,'hook'):
+                self.check()
+
     def test_capacity(self):
         self.a['quests']=[dict(id=13000000+i,map=17,stars=1,order=i,rem=i) for i in range(256)]
         with self.assertRaisesRegex(ValueError,'256'):

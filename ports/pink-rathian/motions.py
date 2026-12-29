@@ -31,6 +31,49 @@ def events(data,base):
         if not n or ptr+8*n>len(data):raise ValueError('Bad event references')
         yield data[at:at+68],data[ptr:ptr+n*8]
 
+def rebase_525(tracks):
+    """Move MH4G's virtual rotation 14 to the root of the GU rig."""
+    import numpy as np
+
+    def unit(q):
+        return q/np.linalg.norm(q,axis=-1,keepdims=True)
+
+    def relative(a,b):
+        # local = inverse(parent) * global, quaternion order xyzw.
+        v,w=-a[:,:3],a[:,3:]
+        t,s=b[:,:3],b[:,3:]
+        return unit(np.column_stack((w*t+s*v+np.cross(v,t),w*s-(v*t).sum(axis=1,keepdims=True))))
+
+    def sample(track):
+        h,rest,buf,limits=track
+        if h[0]!=6 or limits or len(buf)!=296:raise ValueError('525 rotation format')
+        ticks=[]; keys=[]; frame=0
+        for (packed,) in struct.iter_unpack('<Q',buf):
+            ticks.append(frame)
+            q=[((packed>>shift&0x3fff)^0x2000)-0x2000 for shift in (42,28,14,0)]
+            if keys and np.dot(keys[-1],q)<0:q=[-v for v in q]
+            keys.append(q)
+            frame+=packed>>56
+        if ticks[-1]!=frame or frame!=146 or min(np.diff(ticks))<=0:
+            raise ValueError('525 rotation timing')
+        values=np.column_stack([np.interp(np.arange(147),ticks,v) for v in zip(*keys)])
+        return unit(np.vstack((struct.unpack('<4f',rest),values)))
+
+    rotations={r[0][3]:r for r in tracks if not r[0][1]}
+    root,child,pivot=(rotations[i] for i in (0,1,14))
+    if (root[0][0]!=2 or root[1]!=struct.pack('<4f',0,0,0,1) or root[2] or
+            child[0][:3]!=pivot[0][:3] or child[0][4:]!=pivot[0][4:]):
+        raise ValueError('525 virtual joint')
+    local=relative(sample(pivot),sample(child))
+    packed=bytearray()
+    for t,q in enumerate(local[1:]):
+        bits=sum((round(4096*x)&0x3fff)<<shift for x,shift in zip(q,(42,28,14,0)))
+        packed+=struct.pack('<Q',bits|((t<146)<<56))
+    h,ref,buf,limits=pivot
+    rotations[0]=(h[:3]+bytes(1)+h[4:],ref,buf,limits)
+    rotations[1]=(child[0][:8]+struct.pack('<I',len(packed)),struct.pack('<4f',*local[0]),bytes(packed),b'')
+    return [rotations[r[0][3]] if not r[0][1] else r for r in tracks if r[0][3]!=14]
+
 def rebuild(src,gu,bank):
     src_index,gu_index=entries(src),entries(gu)
     converted=0
@@ -55,13 +98,26 @@ def rebuild(src,gu,bank):
         chosen=list(curves(gu,q))
         if p:
             tracks=list(curves(src,p))
-            # Identical initial pose, logical joint IDs, root displacement and loop.
-            def signature(rows):return [(a[1:8],b) for a,b,_,_ in rows]
-            if src[p+4:p+52]==gu[q+4:q+52] and signature(chosen)==signature(tracks):
-                chosen=tracks
-                converted+=1
-            elif (bank,i)!=(2,13):
-                raise ValueError(('Unmatched rig',bank,i))
+            # Use logical IDs. In 525, virtual rotation 14 is the root
+            # rotation and joint 1 stores its absolute orientation.
+            if (bank,i)==(2,13):
+                if word(src,p+4)!=43 or word(src,p+8)!=147:raise ValueError('525 header')
+                tracks=rebase_525(tracks)
+            keyed={r[0][1:8]:r for r in tracks}
+            if (len(keyed)!=len(tracks) or len(tracks)!=len(chosen) or
+                    src[p+8:p+52]!=gu[q+8:q+52]):
+                raise ValueError(('Clip header',bank,i))
+            selected=[keyed[r[0][1:8]] for r in chosen]
+            for a,b in zip(selected,chosen):
+                if a[1]==b[1]:continue
+                if (bank,i) not in ((0,16),(2,13),(3,21),(3,26)):
+                    raise ValueError(('Reference pose',bank,i))
+                x,y=(struct.unpack('<4f',r[1]) for r in (a,b))
+                tol=1e-10 if (bank,i)==(2,13) else .0001
+                if min(sum((j-sign*k)**2 for j,k in zip(x,y)) for sign in (-1,1))>tol:
+                    raise ValueError(('Reference difference',bank,i))
+            chosen=selected
+            converted+=1
         table=reserve(36*len(chosen),16)
         put(out,dst,table)
         for j,(head,ref,keys,limits) in enumerate(chosen):
@@ -79,6 +135,6 @@ def rebuild(src,gu,bank):
             put(out,at+68,blob(keys,4))
         if list(curves(out,dst))!=chosen or list(events(out,dst))!=list(events(gu,q)):
             raise ValueError(('Relocation',bank,i))
-    if converted!={2:17,4:34}[bank]:raise ValueError(('Clips',bank,converted))
+    if converted!={0:30,1:45,2:18,3:28,4:34}[bank]:raise ValueError(('Clips',bank,converted))
     print('4G curves',bank,converted,'GU events retained')
     return bytes(out)

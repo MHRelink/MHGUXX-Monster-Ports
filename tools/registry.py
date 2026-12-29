@@ -106,16 +106,22 @@ def validate(data):
             for item in p['items']:
                 take('item',integer(item,2991,65534))
             for hook in p['hooks']:
-                fields(hook, 'offset mode scope')
+                fields(hook, 'offset mode scope' + (' size' if 'size' in hook else ''))
                 require(re.fullmatch(r'0x[0-9a-f]{1,8}', hook['offset']), 'invalid hook offset')
                 offset = int(hook['offset'],16)
                 require(offset and offset%4 == 0 and hook['mode'] in ('before','after','exclusive')
                         and hook['scope'] in ('weapon' if weapon else 'species','global'), 'invalid hook')
                 shared = hook['mode'] != 'exclusive' and hook['scope'] == 'species'
-                prior = hooks.setdefault(offset, {})
-                require(mid not in prior and (not prior or shared and all(prior.values())),
-                        f'hook {offset:#x} conflicts with {list(prior)}')
-                prior[mid] = shared
+                size = hook.get('size',4)
+                require(type(size) is int and 4 <= size <= 4096 and size % 4 == 0
+                        and offset+size <= 2**32 and
+                        (size == 4 or hook['mode']=='exclusive'), 'invalid hook size')
+                # Extended patches also consume the words after their entry point.
+                for address in range(offset,offset+size,4):
+                    prior = hooks.setdefault(address, {})
+                    require(mid not in prior and (not prior or shared and all(prior.values())),
+                            f'hook {address:#x} conflicts with {list(prior)}')
+                    prior[mid] = shared
             if weapon:
                 weapon_registry.describe(p, take)
                 continue

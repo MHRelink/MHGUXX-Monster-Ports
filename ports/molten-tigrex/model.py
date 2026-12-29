@@ -1,5 +1,71 @@
 import struct
 def word(b,p):return struct.unpack_from('<I',b,p)[0]
+
+def break_table(dtp,normal,rare):
+ # The first GU break table has pairs of rank-specific thresholds.
+ # Match them against both intact and damaged groups in CTR EMD.
+ def thresholds(emd):
+  rules=struct.iter_unpack('<IHHII',emd[word(emd,136):word(emd,140)])
+  bypart={}
+  for group,kind,show,part,n in rules:
+   if kind==6:
+    assert bypart.setdefault(part,n)==n
+  return bypart
+ src=thresholds(normal)
+ dst=thresholds(rare)
+ assert src=={0:2,4:1,6:1} and dst=={0:3,4:1,6:1}
+ assert dtp[:3]==b'DTP' and word(dtp,72)==3
+ b=bytearray(dtp)
+ for pos in (77,81,85):
+  part=b[pos]
+  assert b[pos+1:pos+3]==bytes([src[part]])*2
+  b[pos+1:pos+3]=bytes([dst[part]])*2
+ assert [i for i in range(len(dtp)) if dtp[i]!=b[i]]==[78,79]
+ return bytes(b)
+
+def visibility(emd,run):
+ # em080. EMD +136 refers to an array of {group, type, show, arg, count}.
+ # Keep the GU blink/sleep groups 1..3. All other conditional groups use
+ # the original CTR model IDs. Generate the predicates from the source.
+ table=word(emd,136)
+ rows=[]
+ for i in range(26):
+  group,kind,show,arg,n=struct.unpack_from('<IHHII',emd,table+i*16)
+  if group==0xffffffff:break
+  if group<4:continue
+  assert show in (0,1)
+  if kind==7:
+   assert show and not n and 2<=arg<=1024 and arg&(arg-1)==0
+  elif kind==6:
+   assert (arg,n) in ((0,3),(4,1),(6,1))
+  else:
+   assert kind==1 and arg==1 and not n
+  rows.append((group,kind,show,arg,n))
+ assert i==25 and sorted(row[0] for row in rows)==[*range(4,25),101]
+ assert sorted(row[3] for row in rows if row[1]==7)==[1<<i for i in range(1,11)]
+ (run/'visibility.inc').write_text(''.join('{%d,%d,%d,%d,%d},\n'%row for row in rows),encoding='ascii')
+
+def group_table(a,t):
+ # The retained rare-form branch computes all ten masks, but GU's
+ # em032_00 model lacks thirteen groups. Keep the original CTR IDs and
+ # use conservative GU culling spheres, not the CTR dummy infinities.
+ start=word(t,40)
+ assert word(t,44)==start+32*word(t,32)
+ old={word(t,p):t[p:p+32] for p in range(start,word(t,44),32)}
+ ids=[word(a,p) for p in range(word(a,44),word(a,48),32)]
+ assert ids==[*range(25),100,101] and set(old)=={*range(11),15,100,101}
+ b=bytearray(t[:start])
+ for group in ids:
+  if group in old:src=group
+  elif 11<=group<=14:src=group-4
+  else:src=100
+  b+=struct.pack('<I',group)+old[src][4:]
+ pad=len(b)-word(t,44)
+ b+=t[word(t,44):word(t,48)]
+ struct.pack_into('<I',b,32,len(ids))
+ struct.pack_into('<II',b,44,word(t,44)+pad,word(t,48)+pad)
+ return b
+
 def mesh(source,template):
  # CTR v230 uses 24-entry joint palettes. Switch v212 stores global
  # skeleton ordinals. Keep Switch materials and its per-bone cull data.
@@ -7,7 +73,7 @@ def mesh(source,template):
  tail=not a[6]
  assert a[4]==230 and t[4]==212 and a[6]==t[6] in (0,41)
  if not tail:assert all(a[128+i*24:130+i*24]==t[132+i*24:134+i*24] for i in range(41))
- b=bytearray(t[:word(t,48)])
+ b=bytearray(t[:word(t,48)]) if tail else group_table(a,t)
  bounds={}
  for i in range(word(t,128)):
   off=word(t,48)+48*t[8]+144*i
@@ -26,8 +92,6 @@ def mesh(source,template):
   assert min(used)>=0 and max(used)<n
   first,last=min(used),max(used)
   if tail:mat=0
-  if group>=16 and group<100:group=4
-  if group in (11,12,13,14):group-=4
   groups.add(group)
   base=len(vb);ix=len(ib)//2;ids=set()
   for j in range(first,last+1):
@@ -63,6 +127,7 @@ def mesh(source,template):
   count+=last-first+1
   b+=desc
  assert len(boxes)%144==0
+ if not tail:assert groups=={*range(25),100,101}
  struct.pack_into('<H',b,8,a[8])
  struct.pack_into('<I',b,128,len(boxes)//144)
  b+=boxes

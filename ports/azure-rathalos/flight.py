@@ -1,20 +1,22 @@
 """Translate only matching 4G channels into the private GU bank-4 effect sequence."""
-import struct
-from source import u
+from source import u,struct
 
 def sequence(stock,lmt,mef,pel):
  # em002_00u already contains these bindings, with the same attachment
  # translations as 4G. The host and the other Raths keep their tables.
- assert struct.unpack_from('<4sHH',stock)==(b'PSL\0',2,69) and mef[:4]==b'MEF\0'
+ assert stock[:8]==b'PSL\0\2\0E\0' and mef[:4]==b'MEF\0'
  me={struct.unpack_from('<H',mef,j+4)[0]:mef[j:j+72] for j in range(12,len(mef),72)}
  trans={4000:(230,859),4001:(231,1050),4002:(232,1241),4011:(230,859)}
  for key,(uid,j) in trans.items():
   assert struct.unpack_from('<H',pel,j)[0]==uid
   assert me[key][24:48]==pel[j-48:j-24]
  out=bytearray(stock)
- for i,expected in [(37,[4000,4001,4002,2011,1100]),(68,[1100,4011])]:
-  assert not u(stock,12+4*i)
-  h=u(lmt,12+4*i)
+ # Index zero is an empty entry at +8. GU base ends at 1092.
+ assert u(stock,8)==0 and u(stock,8+4)==288 and not u(stock,8+69*4)
+ struct.pack_into('<H',out,6,70)
+ for i,expected in [(38,[4000,4001,4002,2011,1100]),(69,[1100,4011])]:
+  assert not u(stock,8+4*i)
+  h=u(lmt,8+4*i)
   frames=u(lmt,h+8)
   events=u(lmt,h+52)+144
   assert list(struct.unpack_from('<32H',lmt,events))==expected+[0]*(32-len(expected))
@@ -32,10 +34,10 @@ def sequence(stock,lmt,mef,pel):
   # PSL uses the playable interval, excluding the terminal LMT key.
   spans[-1][1]-=1
   if not spans[-1][1]:spans.pop()
-  if i==68:assert spans==[[0,9],[1,63]]
+  if i==69:assert spans==[[0,9],[1,63]]
   out+=bytes(-len(out)%16)
   pos=len(out);c=pos+12
-  struct.pack_into('<I',out,12+4*i,pos)
+  struct.pack_into('<I',out,8+4*i,pos)
   out+=struct.pack('<III',frames,0x200000,c)+bytes(332)
   struct.pack_into('<I',out,c,(1<<len(mapping))-1)
   for j,uid in enumerate(mapping.values()):

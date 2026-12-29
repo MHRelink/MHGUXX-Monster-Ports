@@ -1,7 +1,7 @@
 """GU 2D monster TEX. Block codecs come from Pillow, GPU layout is handled here."""
 from dataclasses import dataclass
 from io import BytesIO
-from struct import unpack_from
+from struct import pack, unpack_from
 
 import numpy as np
 from PIL import Image
@@ -37,16 +37,33 @@ def parse_tex(raw):
     return Surface(raw,w,h,raw[13],starts)
 
 
-def indices(size, stride):
+def block_order(columns, rows, stride):
     # NVIDIA block-linear layout. 64 bytes per GOB row, 8 rows per GOB.
-    blocks=max(size//4,1)
-    gx=max(1,blocks*stride//64)
-    stack=min(16,max(1,blocks//8))
-    y,x=np.indices((blocks,blocks),dtype=np.int32)
+    gx=max(1,columns*stride//64)
+    stack=min(16,max(1,rows//8))
+    y,x=np.indices((rows,columns),dtype=np.int32)
     b=x*stride
     g=(y//(8*stack)*gx+b//64)*stack + (y//8)%stack
     sub=(b&32)*8+(y&6)*32+(b&16)*2+(y&1)*16+(b&15)
     return ((g*512+sub)//stride).ravel()
+
+
+def indices(size, stride):
+    blocks=max(size//4,1)
+    return block_order(blocks,blocks,stride)
+
+
+def encode_tex(image, *, fmt, mip_count):
+    """Single-level GU BGRA8 effect atlas. No padding or implicit resampling."""
+    w,h=image.size
+    if (fmt!=7 or mip_count!=1 or not 16<=w<8192 or w%16
+            or not 8<=h<8192 or h&(h-1)):
+        raise ValueError('Expected a single aligned BGRA8 effect atlas')
+    pixels=np.frombuffer(image.convert('RGBA').tobytes('raw','BGRA'),dtype='V4')
+    dest=np.empty_like(pixels)
+    dest[block_order(w,h,4)]=pixels
+    dims=(h<<19)|(w<<6)|1
+    return pack('<4s5I',b'TEX\0',0x200080a0,dims,0x10701,dest.nbytes,0)+dest.tobytes()
 
 
 def decode_tex(tex):

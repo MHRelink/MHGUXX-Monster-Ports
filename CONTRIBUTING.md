@@ -67,3 +67,11 @@ Preview first. The second command marks only the selected record as `retired`. K
 `check --base origin/main` 保留已合入的占用。`check --mods` 读取隔离构建目录下的模块，不根据启用表过滤。分别检查所有权、声明与实际文件、地图依赖及任务 ARC 与散装文件。登记检查无法发现所有代码行为或 ARC 内部共享资源冲突，仍需审查和实测。共享菜单的七处入口由菜单独占。
 
 `check --base origin/main` preserves merged claims. `check --mods` examines all modules in the staged tree regardless of enabled state. It checks ownership, declared resources, map dependencies and consistency between quest archives and loose data. Review runtime behavior and shared internal archive paths separately. Seven Pub hooks are reserved for the menu.
+
+对于占用多个指令位置的独占修改，用 `mode: "exclusive"` 并显式填写字节数 `size`。例如狱狼龙按 14 段、每段 8 字节登记，第二个指令位置也会拒绝重叠。只有物种条件匹配后才执行的独占修改，仍要登记为独占。
+
+For an exclusive patch spanning several instruction words, set `mode` to `exclusive` and declare its byte length in `size`. Stygian Zinogre reserves fourteen 8-byte ranges. Each second word is checked for overlap too, even when the behavior runs only on the specified species.
+
+体型入口 `+0x684B4` 由樱火龙、苍火龙和狱狼龙以 `before` 共用，只处理各自的物种、任务和抽签值。双火龙共用的弹体槽初始化为 `+0xD0CA90`。苍火龙另在 `+0x48C4F0` 过滤本次追击请求。更改结果或跳过原分支的 AROUND 在登记表中使用 `exclusive`。樱火龙 `+0xB0A30` 始终续接一次，仅修正转身三连第一发的起播边界。苍火龙 `+0x75338` 仅在指定飞行追击完整收招时改走原生空中收招。跨物种验证请交换加载顺序，再用原版 11306 核对雌雄火龙。
+
+Pink, Azure and Stygian share the size selector at `+0x684B4` with species, quest and draw checks. The two Rath variants share shell assignment at `+0xD0CA90`. Azure filters its pursuit request at `+0x48C4F0`. Reserve an AROUND handler as `exclusive` if it can change a result or replace a branch. Pink forwards `+0xB0A30` once and corrects the first spinning shot at its entry boundary. Azure redirects `+0x75338` to native aerial recovery only at the end of its verified pursuit. Swap load order and compare both retail species in quest 11306.

@@ -1,15 +1,15 @@
-怪猎任务合集 v1.3-Recomp  |  Hunt Collections
+怪猎任务合集 v1.3-Relink  |  Hunt Collections
 
 功能
 
 集会酒馆任务柜台增加「新时代怪物」和「旧时代怪物」。世界及以后的正传归新时代，早期正传和全部外传归旧时代。每组显示当前角色已完成数、可接总数和 G 级数量。空组置灰。没有适用任务时保留原版柜台。
 
-入口只含菜单和登记表。默认六项均在塔之秘境，按三星分组。任务可单独登记其他地图，地图号必须与怪物包的任务资源一致。旧五列表按地图 17 读取，旧外传标签并入旧时代。同号换图版本只能选一份，共享完成记录。自制地图还需对应的地图模块。
+入口只含菜单和登记表。原六项在塔之秘境，按三星分组。启用 hypnoc-forest 后，树海眠鸟三种分别归入旧时代 G★1、G★2、G★3。任务可单独登记其他地图，地图号必须与怪物包的任务资源一致。旧五列表按地图 17 读取，旧外传标签并入旧时代。同号换图版本只能选一份，共享完成记录。自制地图还需对应的地图模块。
 
 安装
 
 1. 使用 MHGU 1.4.0 和支持双端选库的 Relink 原生 ABI 17，推荐官方 1.0-preview。默认单人无需添加 0.5 倍补偿。若以前手动添加过临时补偿，只撤销该条目，保留个人倍率。
-2. 退出游戏，备份存档。将本 ZIP 和所选怪物 ZIP 解压到当前 Relink 数据根目录，合并 runtime_mods。每包通用 Windows x64 和 Android ARM64。可选冰原蛮颚龙 v1.1、曙光冰狼龙 v0.6、4G 大轰龙、樱火龙、苍火龙 v0.2。4G 狱狼龙需要已适配的 v0.6 本机副本。
+2. 退出游戏，备份存档。将本 ZIP 和所选怪物 ZIP 解压到当前 Relink 数据根目录，合并 runtime_mods。每包通用 Windows x64 和 Android ARM64。可选冰原蛮颚龙 v1.1、曙光冰狼龙 v0.7、4G 狱狼龙 v0.8、4G 大轰龙、樱火龙和苍火龙 v0.4。四只 4G 怪物都能独立安装。
 3. 在 Runtime Mods 启用 hunt-collections 和所选怪物并重启。避免混用自带同一菜单的旧定制宿主、旧版任务清单或接管同一柜台的其他模块。仅供离线单人使用。Windows 已实测，Android 仅编译，联机未测。
 4. 移除入口前先结束任务，停用 hunt-collections，退出游戏后移除 runtime_mods/hunt-collections。仍启用的六项标准任务可从「集会酒馆 → 下位 → ★★★」接取。移除怪物请参照各自说明。
 
@@ -17,11 +17,11 @@ Features
 
 At the Hunters’ Pub, New Era Monsters covers mainline titles from World onward. Old Era Monsters covers earlier titles and all spin-offs. Each group shows cleared and eligible hunts for the current character and lists the G-rank count. Empty groups are disabled. The original counter stays intact when no hunts qualify.
 
-This package supplies the menu and registry. The six default quests use the Tower and appear under three stars. A different area can be registered per quest if the corresponding quest resources match. Older five-column tables default to map 17. The old spin-off tag now selects Old Era Monsters. Map variants that share a quest ID share progress and must be installed one at a time. Custom maps need a matching provider.
+This package supplies the menu and registry. The original six quests use the Tower at three stars. With hypnoc-forest enabled, the three Great Forest hunts appear in Old Era Monsters at G★1, G★2 and G★3. A different area can be registered per quest if the corresponding quest resources match. Older five-column tables default to map 17. The old spin-off tag now selects Old Era Monsters. Map variants that share a quest ID share progress and must be installed one at a time. Custom maps need a matching provider.
 
 Installation
 
 1. Use MHGU 1.4.0 and Relink with native ABI 17 and platform library selection. Official 1.0-preview is recommended. Default solo play needs no 0.5 multiplier. Remove only temporary workaround entries if you applied them manually.
-2. Close the game and back up saves. Extract this ZIP and your chosen monster ZIPs into the active Relink data root, merging runtime_mods. Each ZIP supports Windows x64 and Android ARM64. Select any combination of Iceborne Anjanath v1.1, Sunbreak Lunagaron v0.6 and MH4G Molten Tigrex, Pink Rathian or Azure Rathalos v0.2. MH4G Stygian Zinogre requires the adapted local v0.6 copy.
+2. Close the game and back up saves. Extract this ZIP and your chosen monster ZIPs into the active Relink data root, merging runtime_mods. Each ZIP supports Windows x64 and Android ARM64. Select any combination of Iceborne Anjanath v1.1, Sunbreak Lunagaron v0.7, MH4G Stygian Zinogre v0.8, or MH4G Molten Tigrex, Pink Rathian and Azure Rathalos v0.4. All four MH4G monsters install independently.
 3. Enable hunt-collections and the selected monsters in Runtime Mods, then restart. Avoid older custom hosts with the menu built in, old manifests and other mods controlling the same Pub menus. For offline solo use. Tested on Windows. Android compiled only. Multiplayer untested.
 4. To remove the menu, finish the hunt, disable hunt-collections, close the game and remove runtime_mods/hunt-collections. Enabled standard quests in the six-port set remain available at Hunters’ Pub → Low Rank → ★★★. Follow each monster’s instructions for removal.

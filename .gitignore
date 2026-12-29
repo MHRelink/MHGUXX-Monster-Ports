@@ -5,6 +5,13 @@
 !*.c
 !*.h
 !*.inc
+!ports/stygian-zinogre/arm_clock.s
+!ports/stygian-zinogre/charge.s
+!ports/stygian-zinogre/turn.s
+!tools/modern/writer/Cargo.toml
+!tools/modern/writer/Cargo.lock
+!tools/modern/writer/src/main.rs
+!tools/modern/requirements.txt
 !*.md
 !ports/*/port.json
 !weapons/*/weapon.json
