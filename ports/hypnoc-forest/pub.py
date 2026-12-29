@@ -6,12 +6,21 @@ sys.path.insert(0, str(REPOSITORY / 'tools'))
 import registry
 
 
+def active_birds(data):
+    """Keep original variant indexes even if the first or middle form retires."""
+    return tuple(b for b in BIRDS if data[b.module]['state'] == 'active')
+
+
+def active_mask(data):
+    return sum(1 << b.variant for b in active_birds(data))
+
+
 def catalog():
     data = registry.load()
     table, claims, _ = registry.validate(data)
     for bird in BIRDS:
         record = data[bird.module]
-        if (record['state'] != 'active' or record['era'] != 'spinoff'
+        if (record['state'] not in ('active', 'retired') or record['era'] != 'spinoff'
                 or record.get('runtime_module', bird.module) != OWNER
                 or record['species'] != bird.species or record['icon']['code'] != bird.icon
                 or record['icon']['path'] != bird.key.lower()
@@ -24,6 +33,8 @@ def catalog():
             raise ValueError(f'{bird.module}: wrong hunt registration')
     if claims['custom-map', MAP] != OWNER:
         raise ValueError(f'Expected {OWNER} to own the Great Forest')
+    if not active_birds(data):
+        raise ValueError(f'All hunts retired. Remove {OWNER} and rebuild the menu.')
     return data, table
 
 

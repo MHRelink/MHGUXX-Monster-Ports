@@ -26,7 +26,8 @@ def main():
         file = PurePosixPath(path)
         allowed = (path in EXACT or file.suffix == '.md' or
                    re.fullmatch(r'ports/[a-z0-9_.-]+/port\.json',path) or
-                   (file.parts[0] in {'menu','ports','tools','tests'} and
+                   re.fullmatch(r'weapons/[a-z0-9_.-]+/(weapon|content)\.json',path) or
+                   (file.parts[0] in {'menu','ports','tools','tests','weapons'} and
                     file.suffix in {'.c','.h','.inc','.py'}))
         if (not allowed or any(t.lower() in EXCLUDED for t in file.parts) or
                 mode not in ('100644','100755') or stage != '0'):

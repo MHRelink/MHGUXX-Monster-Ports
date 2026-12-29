@@ -17,6 +17,12 @@ python -B -X utf8 tools/build_menu.py @native --out out/menu
 
 To package the menu, append `--zip out/HuntCollections_v1.3-Recomp.zip --notes menu/INSTALL.txt` to the last command. One ZIP contains both platform libraries. The builder generates `hunts.tsv` from all active claims. No monster package writes this table. Building the menu requires no game assets.
 
+## 武器 / Weapons
+
+先按[武器指南](weapons/README.md)预留编号。数据型武器用 `python -B -X utf8 tools/build_weapon.py --module example-blade --out out/blade` 生成 Windows 和 Android 共用的运行目录。武器不改酒馆任务表。共用种类时，在同一隔离目录放入种类提供者和追加装备，然后运行 `python -B -X utf8 tools/registry.py check --mods out/play/runtime_mods`。
+
+Follow the [weapon guide](weapons/README.md) to reserve IDs. The data-only builder uses Relink’s Lua content API on both platforms. Stage class providers and dependent equipment together for the installation check. Weapon modules leave the Pub catalog unchanged.
+
 ## 边境 Z 眠鸟三种 / MHF-Z Hypnocatrice trio
 
 [眠鸟、苍眠鸟、苍白眠鸟](ports/hypnoc-forest/README.md#build)分别登记，由 `ports/hypnoc-forest/build.py` 一次生成一个 Relink WASM 模块。用上面的命令重建酒馆，将两份输出的 `runtime_mods` 合并到空测试目录后运行 `python -B -X utf8 tools/registry.py check --mods out/play/runtime_mods`。

@@ -7,6 +7,8 @@
 !*.inc
 !*.md
 !ports/*/port.json
+!weapons/*/weapon.json
+!weapons/*/content.json
 !menu/mod.ini
 !menu/INSTALL.txt
 !requirements.txt

@@ -1,8 +1,10 @@
-## 怪物与负责人 / Port and maintainer
+## 怪物或武器与负责人 / Monster or weapon and maintainer
 
 - 模块、负责人、来源作品、年代 / Module, owner, title, era
 - 预留或实现、关联 PR / Reservation or implementation, related PR
-- 物种、任务、地图、区域、模板 / Species, quest, map, area, donor
+- 怪物的物种、任务、地图、区域、模板及共享运行包 / Species, quest, map, area, donor and shared runtime
+- 武器的种类、装备、风格、私有图标及依赖 / Weapon classes, equipment, styles, private icons and dependencies
+- 退役时保留的编号和仍在用的成员 / Retained IDs and surviving members on retirement
 
 ## 冲突与验证 / Compatibility
 

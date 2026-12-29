@@ -152,7 +152,10 @@ class Claims(unittest.TestCase):
         qid=12000000+sid
         q=dict(quest_id=qid,category='hub',star=3,icons=[qid],required_species=sid)
         m=dict(id=sid,icon_texture=port['icon'])
-        rows=make_quest(qid,17,0,sid,1)
+        stage=port['quests'][0]['map']
+        if stage % 100 >= 28:
+            q['required_map'] = stage % 100
+        rows=make_quest(qid,stage,0,sid,1)
         for key,body in rows.items():
             name,typ=key
             if typ==mp.BOSS:
@@ -190,6 +193,54 @@ class Claims(unittest.TestCase):
             del self.b['runtime_module']
             with self.assertRaisesRegex(ValueError,'owned by two'):
                 check()
+
+    def test_retired_primary_still_provides_map(self):
+        self.a.update(maps=[78], paths=['arc/stage/m78d/a00.arc'])
+        self.b.update(runtime_module='one')
+        self.b['quests'][0]['map'] = 78
+        old = deepcopy(self.data)
+        self.a['state'] = 'retired'
+        table, claims, _ = reg.validate(self.data)
+        self.assertEqual(reg.validate(old)[1], claims)
+        self.assertNotIn('12000201', table)
+        self.assertIn('one\t12000202\t202\tmh.legacy\t3\t78', table)
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)/'one'
+            m,q,_ = self.stage(folder, self.b)
+            root = folder/'romfs/nativeNX'
+            # Keep map resources under the original runtime even without its own actor.
+            shared = root/self.a['paths'][0]
+            shared.parent.mkdir(parents=True)
+            shared.touch()
+            batch = dict(monsters=[m], maps=[dict(id=78)], quests=[q])
+            (folder/'content.json').write_text(json.dumps(batch))
+            reg.check_mods(Path(tmp), self.data)
+            shared.unlink()
+            with self.assertRaisesRegex(ValueError,'missing'):
+                reg.check_mods(Path(tmp), self.data)
+            shared.touch()
+            (root/'arc/enemy/em201_00.arc').touch()
+            with self.assertRaisesRegex(ValueError, 'owned by one'):
+                reg.check_mods(Path(tmp), self.data)
+        self.b['state'] = 'retired'
+        third = port('three',203)
+        third['quests'][0]['map'] = 78
+        with self.assertRaisesRegex(ValueError, 'missing provider'):
+            reg.validate({**self.data, 'three':third})
+
+    def test_retired_variant_excluded_from_package(self):
+        self.b.update(runtime_module='one', state='retired', ranks=[3],items=[3101])
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)/'one'
+            m,q,_ = self.stage(folder,self.a)
+            batch = dict(monsters=[m], quests=[q])
+            (folder/'content.json').write_text(json.dumps(batch))
+            reg.check_mods(Path(tmp), self.data)
+            for key, row in (('monsters',dict(id=202)), ('items',dict(id=3101)),
+                             ('rewards',dict(species=202,rank=3)), ('quests',dict(quest_id=12000202))):
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    (folder/'content.json').write_text(json.dumps({**batch, key:batch.get(key,[])+[row]}))
+                    reg.check_mods(Path(tmp), self.data)
 
     def test_mixed_arc(self):
         with tempfile.TemporaryDirectory() as tmp:
