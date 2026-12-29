@@ -3,7 +3,7 @@
   "name": "苍眠鸟 / Breeding Hypnocatrice",
   "source": "MHF-Z",
   "maintainer": "a3905579045-alt",
-  "state": "reserved",
+  "state": "active",
   "era": "spinoff",
   "species": 430,
   "icon": {
@@ -23,5 +23,6 @@
   "maps": [],
   "ranks": [],
   "paths": [],
-  "hooks": []
+  "hooks": [],
+  "runtime_module": "hypnoc-forest"
 }
