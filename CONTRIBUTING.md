@@ -1,6 +1,20 @@
 # 协作与占号 / Collaboration and reservations
 
-## 先预留 / Reserve first
+## 共同维护已有模块 / Maintaining existing modules
+
+有写权限的成员可从最新 `main` 新建分支，修改其他作者已授权团队共同维护的源码，包括怪物行为、动作、音效与特效代码、装备、地图、武器、酒馆菜单和构建工具。只读成员和外部贡献者可从 fork 提交 PR。保留作者署名、许可和来源说明。授权范围不清时先向作者确认。
+
+`maintainer` 负责协调同一模块的工作，其他成员也可提交修复和功能。先查看进行中的 PR，协调重叠改动。沿用模块 ID、负责人、物种、任务、资源和共享运行关系。维护已有模块无需重新占号。新增占用先预留，负责人交接在 PR 中单独说明。共享工具和菜单改动请列出受影响模块，单独评审。
+
+所有成员（含管理员）通过 PR 合入 `main`。分支须跟上最新主分支，`ports` 与 `compatibility` 均须通过。解决全部评审讨论，至少一位其他有写权限的成员批准后方可合并。新改动会使旧批准失效。禁止强推或删除主分支。
+
+Writers can branch from current `main` and work on code that other authors have authorized for shared maintenance. This includes monster behavior, motion, sound and effects code, equipment, maps, weapons, the Pub menu and build tools. Read-only members and external contributors can submit PRs from forks. Preserve attribution, licenses and provenance. Confirm unclear permissions with the author before editing.
+
+The `maintainer` coordinates overlapping work. Other contributors may submit fixes and features. Check open PRs first. Keep the existing module ID, maintainer, species, quests, resource claims and shared runtime bindings. Reserve only new claims. Explain maintainer transfers explicitly. List affected modules and review shared tools or menu changes separately.
+
+Everyone, including administrators, must submit a PR against `main`. Keep the branch current, pass `ports` and `compatibility`, resolve all review threads and obtain approval from at least one other writer. New changes dismiss stale approvals. Force pushes and deletion of `main` are disabled.
+
+## 新增移植先预留 / Reserve new ports first
 
 在仓库根目录运行以下命令。把示例名、来源、账号、物种和地图换成实际值。可先审阅并启用仓库内的提交前检查。`git config --local core.hooksPath .githooks` 仅设置当前克隆，已有本地钩子时请手动合并。
 
@@ -17,13 +31,13 @@ git commit -m "Reserve example-port"
 git push -u origin reserve/example-port
 ~~~
 
-1. **预留**。首个 PR 只改自己目录的 `port.json`。打开的 PR 之间可能同时申请同一编号。先合并者保留，后合并者同步 main 后重选。合并前检查 PR 的最新合并结果。请勿直推 main。
-2. **开发**。从最新 main 新开 `port/<module>` 分支。实现放在自己的目录里，新增 `recipe.py` 自动出现在 4G 构建入口。共享工具、柜台或上游改动请分开评审。登记的负责人负责协调同一怪物。
+1. **预留**。新增怪物的首个 PR 只提交该模块目录的 `port.json`。打开的 PR 之间可能同时申请同一编号。先合并者保留，后合并者同步 main 后重选。合并前检查 PR 的最新合并结果。请勿直推 main。
+2. **开发**。从最新 main 新开 `port/<module>` 分支。实现放在对应模块的目录里，新增 `recipe.py` 自动出现在 4G 构建入口。共享工具、柜台或上游改动请分开评审。登记的负责人负责协调同一怪物。
 3. **接入**。在开发分支把 `reserved` 改成 `active` 后重建入口和怪物。检查实际叠加目录，实测接取、出发、出生、战斗、结算、回城和禁用回退。在 PR 附上宿主版本、混装顺序、实测与未测范围。
 4. **退役**。改为 `retired`，保留旧编号和路径，避免旧存档或旧包指向另一只怪。只有 `active` 会生成菜单条目。不要提交生成表、游戏文件、日志、存档、密钥、SDK、第三方源码、反编译源码或编译产物。
 
-1. **Reserve** only your own `port.json` in the first PR. Open PRs can still request the same ID. The first merged reservation wins. Update the other branch against main and choose another free ID. Check the current merge result before merging. Avoid direct pushes to main.
-2. **Develop** on `port/<module>` from current main. Keep work under your own port. The 4G builder discovers new `recipe.py` files. Submit shared tool, menu and upstream changes for separate review. Coordinate changes with the listed maintainer.
+1. **Reserve** only the new module's `port.json` in its first PR. Open PRs can still request the same ID. The first merged reservation wins. Update the other branch against main and choose another free ID. Check the current merge result before merging. Avoid direct pushes to main.
+2. **Develop** on `port/<module>` from current main. Keep changes in the relevant module directory. The 4G builder discovers new `recipe.py` files. Submit shared tool, menu and upstream changes for separate review. Coordinate changes with the listed maintainer.
 3. **Activate** on your development branch. Change `reserved` to `active`, rebuild the menu and mod, check the staging tree, then test acceptance, departure, spawn, combat, completion, return and menu fallback. Report the host, module order, coverage and gaps.
 4. **Retire** with `retired`. Preserve IDs and paths for old saves and installations. Only `active` entries reach the menu. Keep generated tables, game data, logs, saves, keys, SDKs, third-party or decompiled code and build outputs out of Git.
 
@@ -50,7 +64,7 @@ python -B -X utf8 tools/registry.py check --mods out/play/runtime_mods
 
 ## 武器 / Weapons
 
-武器按运行模块登记，先读[预留、导入和构建示例](weapons/README.md)。首个 PR 只提交自己的 `weapons/<module>/weapon.json`。模块名、物品、文件和 Hook 与怪物一起查冲突。武器不占物种号或任务号。
+武器按运行模块登记，先读[预留、导入和构建示例](weapons/README.md)。新增武器模块的首个 PR 只提交对应的 `weapons/<module>/weapon.json`。模块名、物品、文件和 Hook 与怪物一起查冲突。武器不占物种号或任务号。
 
 Reserve each weapon runtime with one `weapons/<module>/weapon.json` in its first PR. See the [weapon examples](weapons/README.md). Module names, items, file paths and hooks share conflict checks with monster ports. Weapons need no species or quest IDs.
 
@@ -75,7 +89,7 @@ Preview first. The second command marks only the selected record as `retired`. K
 
 | 字段 / Field | 约定 / Convention |
 | --- | --- |
-| `module`, `maintainer`, `source` | 目录名与 mod.ini 的 id 一致，填写负责人和来源作品。Match the directory and mod.ini ID. Identify the owner and source game. |
+| `module`, `maintainer`, `source` | 目录名与 mod.ini 的 id 一致，填写负责人和来源作品。Match the directory and mod.ini ID. Identify the coordinating maintainer and source game. |
 | `runtime_module` | 副形态直接指向同一负责人的主登记。未退役成员的状态须一致。酒馆和 `--mods` 始终使用主包 ID。Point directly to a primary with the same maintainer. Non-retired members must agree on status. The Pub and staging audit retain the primary runtime ID. |
 | `era` | `modern` = 新时代 / New. `legacy`、`spinoff` = 旧时代 / Old. |
 | `species`, `icon` | 登记完整物种号和独占图标编号、路径。模板可复用。Use the full species ID and a unique icon code and key. Base templates may be shared. |
