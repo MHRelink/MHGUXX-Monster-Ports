@@ -1,6 +1,13 @@
-## 怪物或武器与负责人 / Monster or weapon and maintainer
+## 共同维护 / Shared maintenance
 
-- 模块、负责人、来源作品、年代 / Module, owner, title, era
+- 变更类型与涉及模块（已有模块修复、新增预留、共享工具或文档） / Change type and affected modules
+- 原作者、授权依据、保留的署名与许可（涉及他人源码时） / Original authors, permission, credits and licenses for cross-author changes
+- 与负责人协调的重叠改动、关联 PR 及回退方法 / Overlapping work, related PRs and rollback
+- 合并前同步 main，通过 ports 与 compatibility，解决讨论并取得另一位有写权限成员的批准。 / Update from main, pass both checks, resolve threads and obtain approval from another writer.
+
+## 怪物或武器与负责人（如适用） / Monster or weapon and maintainer (if applicable)
+
+- 模块、负责人、来源作品、年代 / Module, maintainer, title, era
 - 预留或实现、关联 PR / Reservation or implementation, related PR
 - 怪物的物种、任务、地图、区域、模板及共享运行包 / Species, quest, map, area, donor and shared runtime
 - 武器的种类、装备、风格、私有图标及依赖 / Weapon classes, equipment, styles, private icons and dependencies
@@ -9,7 +16,7 @@
 ## 冲突与验证 / Compatibility
 
 - [ ] 已合并最新 main 并运行登记检查 / Updated against main and checked reservations
-- [ ] 仅提交可分享的原创源码与登记信息 / Only shareable original code and metadata
+- [ ] 仅提交获准共享的源码、文档与登记信息 / Only authorized source, documentation and metadata
 - 共享处理、依赖和回退 / Shared hooks, dependencies, fallback
 - 构建与实测范围、未测项目 / Builds, in-game checks and remaining gaps
 
