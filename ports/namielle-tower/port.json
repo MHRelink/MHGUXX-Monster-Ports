@@ -1,0 +1,43 @@
+{
+  "module": "namielle-tower",
+  "name": "溟波龙 / Namielle",
+  "source": "Iceborne",
+  "maintainer": "whitenight-1",
+  "state": "reserved",
+  "era": "modern",
+  "species": 182,
+  "icon": {
+    "code": 12000125,
+    "path": "GUI/icon/namielle_mr"
+  },
+  "quests": [
+    {
+      "id": 12000125,
+      "map": 17,
+      "stars": 3,
+      "rem": 91182,
+      "order": 30
+    }
+  ],
+  "items": [],
+  "maps": [],
+  "ranks": [],
+  "paths": [],
+  "hooks": [
+    {
+      "offset": "0x51d140",
+      "mode": "before",
+      "scope": "species"
+    },
+    {
+      "offset": "0x51d530",
+      "mode": "after",
+      "scope": "species"
+    },
+    {
+      "offset": "0x52aa44",
+      "mode": "before",
+      "scope": "species"
+    }
+  ]
+}
