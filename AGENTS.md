@@ -1,0 +1,15 @@
+# 团队共同维护 / Shared maintenance
+
+先读 [协作与占号](CONTRIBUTING.md) 和 [构建说明](BUILD.md)。在仓库根目录执行命令。
+
+1. 从最新 `main` 新建分支，核对登记和进行中的 PR。有写权限的成员可修改他人已授权共享的源码。保留署名、许可、负责人、编号和资源归属。协调重叠改动，保护其他成员未合并的工作。
+2. 查看 `python -B tools/registry.py list`。已有模块沿用原登记，新增占用先预留。保留退役编号。共享模块中可独立退役的怪物与同一怪物的多形态分别处理。司银龙两形态一起提供。
+3. 提交前运行 `python -B tools/registry.py check --base origin/main` 和改动相关测试。共享入口变更要隔离混装并交换加载顺序。说明平台、实测范围、未测项和回退方法。
+4. 游戏资源、第三方源码、反编译源码、存档、密钥、原始日志、SDK 和构建产物留在本地。按授权推送工作分支。管理员也须通过 PR、两项检查和另一位有写权限成员的审批，解决评审讨论后合并。
+
+Read [Contributing](CONTRIBUTING.md) and [Build](BUILD.md) first. Run commands from the repository root.
+
+1. Branch from current `main`. Check registrations and open PRs. Writers may edit code authorized for team maintenance by other authors. Preserve credits, licenses, maintainers, IDs and resource ownership. Coordinate overlapping edits and protect pending contributions.
+2. Run `python -B tools/registry.py list`. Reuse existing registrations, reserve new claims first and retain retired IDs. Distinguish independent monsters sharing a runtime from multiple forms of one monster. Both Harudomerugu forms ship together.
+3. Run `python -B tools/registry.py check --base origin/main` and relevant tests before committing. Test shared changes in isolation with both load orders. Document platforms, evidence, gaps and rollback.
+4. Keep game assets, third-party and decompiled code, saves, keys, raw logs, SDKs and builds local. Push your branch when authorized. Everyone, including admins, must use a PR, pass both checks, obtain another writer's approval and resolve review threads before merging.
