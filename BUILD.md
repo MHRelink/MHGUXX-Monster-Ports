@@ -29,6 +29,12 @@ Follow the [weapon guide](weapons/README.md) to reserve IDs. The data-only build
 
 Follow the [Hypnocatrice build instructions](ports/hypnoc-forest/README.md#build) for the three MHF-Z hunts. The dedicated builder emits one WASM module. Build the Pub from the same checkout, combine both `runtime_mods` trees in an empty staging directory and run the registry check above.
 
+## 边境 Z 司银龙两型 / MHF-Z Harudomerugu
+
+[标准型与辿异型](ports/mhfz-em140/README.md)共用一个 `mhfz-em140` WASM。按该页说明构建两型和酒馆，使用同一分支生成的 `hunts.tsv`，无需另建 `mhfz-em140-zenith` 运行目录。
+
+Follow the [Harudomerugu build instructions](ports/mhfz-em140/README.md) for both forms. Use the Pub catalog from the same checkout. Install only one `mhfz-em140` WASM, not a second module for Zenith.
+
 ## 4G 构建 / MH4G recipes
 
 v0.4 支持樱火龙和苍火龙的独立网格、动作、体判定和体型抽选。樱火龙按 4G 的时机发射三连火球，苍火龙修正蹬爪后的火球和空中收招。大轰龙的二怒、模型部件和粉尘由本机素材构建，`dust.pcm` 必须与库配套更新。Android 配方链接 `-lm`，用于计算飞弹的仰角和轨迹。`visibility.inc`、`voice.inc` 和 `dust.inc` 由构建过程生成，勿加入版本库。[狱狼龙 v0.8](ports/stygian-zinogre) 单独提供源码和配方，需要额外的本地输入。

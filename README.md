@@ -26,6 +26,12 @@ Private development workspace for authorized MHRelink members. Keep one director
 | 旧 / Old | [眠鸟 Hypnocatrice](ports/hypnoc-forest) | 174 | 11974001 | 登记和源码 / Registry + source |
 | 旧 / Old | [苍眠鸟 Breeding Hypnocatrice](ports/mhfz-em078) | 430 | 11974002 | 登记和[共享源码](ports/hypnoc-forest) / Registry + shared source |
 | 旧 / Old | [苍白眠鸟 Silver Hypnocatrice](ports/mhfz-em082) | 686 | 11974003 | 登记和[共享源码](ports/hypnoc-forest) / Registry + shared source |
+| 旧 / Old | [司银龙 Harudomerugu](ports/mhfz-em140) | 330 | 11914001 | 登记和源码 / Registry + source |
+| 旧 / Old | [辿异种司银龙 Zenith Harudomerugu](ports/mhfz-em140-zenith) | 586 | 11914002 | 登记和[共享源码](ports/mhfz-em140) / Registry + shared source |
+
+**司银龙 0.6.1**：启用 `mhfz-em140` 和本分支的 `hunt-collections`，从旧时代怪物进入 ★「雪山流银」或 ★★★★「圣域的银刃」。两项均为 G 级。Windows 已测柜台接取、出发和辿异任务失败后回城，尚未完成自然讨伐。见[构建与验证范围](ports/mhfz-em140)。
+
+**Harudomerugu 0.6.1**: enable one `mhfz-em140` WASM and this branch’s `hunt-collections`. Both G-rank quests appear under Old Era Monsters (★ and ★★★★). Windows tests covered acceptance, departure and a return after a failed Zenith hunt, not a successful clear.
 
 **树海三种眠鸟**分别在旧时代怪物的 G★1、G★2、G★3 显示。只需启用一个 [`hypnoc-forest`](ports/hypnoc-forest) 和本分支构建的酒馆 `hunt-collections`。三项共用树海（地图 78），从营地经 6 区前往 7 区。
 
@@ -37,9 +43,9 @@ The original six hunts use the Tower. Run `python tools/registry.py list` for al
 
 ## 使用范围 / Scope
 
-仓库提供酒馆入口 v1.3、上表九项任务的自制源码和构建工具。先读[本地输入和双端构建](BUILD.md)。[狱狼龙](ports/stygian-zinogre)需要原移植的两份私有输入。[蛮颚龙](ports/anjanath-lab)支持从已解出的冰原素材转换，也可复用本地已生成的素材和战斗表。仓库不提供游戏数据、第三方依赖或成品下载。
+仓库提供酒馆入口 v1.3、上表十一项任务的自制源码和构建工具。[三种眠鸟 v0.3.0](ports/hypnoc-forest)共用一个 WASM 模块，[两型司银龙 v0.6.1](ports/mhfz-em140)共用另一个。先读[本地输入和双端构建](BUILD.md)。[狱狼龙](ports/stygian-zinogre)需要原移植的两份私有输入。[蛮颚龙](ports/anjanath-lab)支持从已解出的冰原素材转换，也可复用本地已生成的素材和战斗表。仓库不提供游戏数据、第三方依赖或成品下载。
 
-The repository contains the Pub menu v1.3 and original source and build tools for the nine hunts above. Start with [local inputs and builds](BUILD.md). [Stygian Zinogre](ports/stygian-zinogre) requires two private inputs from the earlier port. [Anjanath](ports/anjanath-lab) supports both decoded Iceborne assets and prepared local build inputs. Supply your own game data, external tools and SDK. No prebuilt downloads are hosted here.
+The repository contains the Pub menu v1.3 and original source and build tools for the eleven hunts above. The [Hypnocatrice trio v0.3.0](ports/hypnoc-forest) shares one WASM module, and the [Harudomerugu pair v0.6.1](ports/mhfz-em140) shares another. Start with [local inputs and builds](BUILD.md). [Stygian Zinogre](ports/stygian-zinogre) requires two private inputs from the earlier port. [Anjanath](ports/anjanath-lab) supports both decoded Iceborne assets and prepared local build inputs. Supply your own game data, external tools and SDK. No prebuilt downloads are hosted here.
 
 使用 MHGU 1.4.0 和官方 [Relink 1.0-preview](https://github.com/MHRelink/MHGUXX-Relink/releases/tag/1.0-preview)（原生 ABI 17）。从同一分支构建入口和所选怪物，先在隔离目录检查。退出游戏并备份存档，再将各自的 `runtime_mods` 合入当前数据根目录，启用后重启。仅限离线单人。
 
