@@ -8,7 +8,7 @@
   "species": 180,
   "icon": {
     "code": 12000100,
-    "path": "gui/icon/anjanath_mr"
+    "path": "GUI/icon/anjanath_mr"
   },
   "quests": [
     {

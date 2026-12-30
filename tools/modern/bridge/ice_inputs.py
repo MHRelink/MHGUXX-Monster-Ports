@@ -3,9 +3,20 @@
 MOD_ID = 'anjanath-lab'
 SPECIES = 180
 QUEST = 12000100
+PORTRAIT = dict(code=QUEST, path=r'GUI\icon\anjanath_mr')
+PORTRAIT_FILE = 'romfs/nativeNX/' + PORTRAIT['path'].replace('\\', '/') + '.tex'
 GENERATED = tuple(f'{name}.inc' for name in ('actions', 'banks', 'flame', 'mixer', 'moves', 'program', 'values'))
-PREPARED = ('romfs/nativeNX/arc/enemy/em180_00.arc', 'romfs/nativeNX/gui/icon/anjanath_mr.tex',
+PREPARED = ('romfs/nativeNX/arc/enemy/em180_00.arc', PORTRAIT_FILE,
             'fire/atlas0.rgba', 'fire/atlas1.rgba', *(f'audio/{i:02}.pcm' for i in range(6)))
+
+
+def prepared_input(folder, relative):
+    """Read a pre-fix v1.1 portrait without carrying its folder casing into the build."""
+    path = folder / relative
+    if relative == PORTRAIT_FILE and not path.exists():
+        return folder / relative.replace('/GUI/', '/gui/')
+    return path
+
 
 PREFIX = "em/em100/00/"
 ICON = "ui/note/tex/micon/em100_id.tex"

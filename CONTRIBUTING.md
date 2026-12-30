@@ -27,6 +27,27 @@ git push -u origin reserve/example-port
 3. **Activate** on your development branch. Change `reserved` to `active`, rebuild the menu and mod, check the staging tree, then test acceptance, departure, spawn, combat, completion, return and menu fallback. Report the host, module order, coverage and gaps.
 4. **Retire** with `retired`. Preserve IDs and paths for old saves and installations. Only `active` entries reach the menu. Keep generated tables, game data, logs, saves, keys, SDKs, third-party or decompiled code and build outputs out of Git.
 
+<a id="portrait-paths"></a>
+### 任务头像的路径 / Quest portrait paths
+
+新怪物默认使用大写的 GUI 目录。以蛮颚龙为例，登记、清单和实际文件应使用以下拼写。
+
+New monster reservations use an uppercase GUI directory. Keep the same spelling in all three places, as shown for Anjanath.
+
+| 位置 / Location | 示例 / Example |
+| --- | --- |
+| port.json → icon.path | `GUI/icon/anjanath_mr` |
+| content.json 和 actions.json 中的 JSON 字符串 / JSON string in both manifests | `"GUI\\icon\\anjanath_mr"` |
+| 模块内纹理 / Texture in the module | `romfs/nativeNX/GUI/icon/anjanath_mr.tex` |
+
+Relink 合并同名目录时保留先加载的拼写。与其他使用 GUI 的 MOD 混装时，小写 gui 可能导致任务可接但头像空白。资源占用仍按忽略大小写的路径查重。构建后用下方命令核对实际文件名及清单，Windows 上也要检查。升级时，先把旧模块目录备份到加载目录外，再放入新目录，避免合并复制保留旧拼写。保留个人设置和启用顺序。
+
+Relink keeps the spelling of the first directory when merging overlays. A lowercase gui path can leave a blank portrait even when the hunt appears in the list. Claims still collide regardless of case. Run the command below to check the exact texture and manifest paths, including on Windows. When upgrading, back up the old module outside the load directory and install the fresh folder so the old casing cannot survive a folder merge. Keep personal settings and load order.
+
+~~~sh
+python -B -X utf8 tools/registry.py check --mods out/play/runtime_mods
+~~~
+
 ## 武器 / Weapons
 
 武器按运行模块登记，先读[预留、导入和构建示例](weapons/README.md)。首个 PR 只提交自己的 `weapons/<module>/weapon.json`。模块名、物品、文件和 Hook 与怪物一起查冲突。武器不占物种号或任务号。

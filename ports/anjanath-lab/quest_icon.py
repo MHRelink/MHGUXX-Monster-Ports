@@ -2,9 +2,9 @@
 import struct
 from sources import ICON, write
 from iceborne import texture
+from ice_inputs import PORTRAIT
 
-CODE = 12000100  # private texture key; sent through manifest icons as a u32
-PORTRAIT = dict(code=CODE, path=r"gui\icon\anjanath_mr")
+CODE = PORTRAIT["code"]
 RESOURCE = PORTRAIT["path"].replace("\\", "/") + ".tex"
 SIZE = 36
 # GU icon kind 3 uses the whole 36 x 36 cell. One uncompressed RGBA8 mip.

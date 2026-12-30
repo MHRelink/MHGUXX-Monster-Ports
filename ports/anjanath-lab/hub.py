@@ -2,7 +2,7 @@
 import json
 import sys
 
-from ice_inputs import MOD_ID, QUEST, SPECIES
+from ice_inputs import MOD_ID, PORTRAIT, QUEST, SPECIES
 
 INI = f'''[mod]
 id = {MOD_ID}
@@ -17,11 +17,14 @@ native_android_aarch64 = libanjanath.so
 '''
 
 
-def verify_pair(folder):
+def verify_pair(folder, *, prepared=False):
     """The V1 action interface and the V2 fallback must publish the same hunt."""
     expected = dict(quest_id=QUEST, category='hub', star=3, group=[0, 0, 0],
                     unlock={'kind': 'always'}, required_species=SPECIES, icons=[QUEST])
     items = None
+    portraits = [PORTRAIT]
+    if prepared:
+        portraits.append(dict(PORTRAIT, path=PORTRAIT['path'].replace('GUI\\', 'gui\\')))
     for file, hits in (('content.json', 199), ('actions.json', 26)):
         raw = (folder / file).read_bytes()
         if not 0 < len(raw) <= 65536:
@@ -29,7 +32,7 @@ def verify_pair(folder):
         batch = json.loads(raw)
         monster, = batch['monsters']
         if (batch['quests'] != [expected] or monster['id'] != SPECIES or
-                monster['icon_texture'] != dict(code=QUEST, path=r'gui\icon\anjanath_mr')):
+                monster['icon_texture'] not in portraits):
             raise ValueError(f'{file}: unexpected Hub registration')
         if (sorted(row['id'] for row in batch['items']) != list(range(3180, 3188))
                 or (items is not None and batch['items'] != items)):

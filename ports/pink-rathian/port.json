@@ -8,7 +8,7 @@
   "species": 257,
   "icon": {
     "code": 12000257,
-    "path": "gui/icon/mh4g_pink_rathian"
+    "path": "GUI/icon/mh4g_pink_rathian"
   },
   "quests": [
     {

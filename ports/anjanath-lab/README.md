@@ -23,6 +23,10 @@ The first stage builds geometry, motions, attacks, audio and fire. The action st
 
 ## 用配套输入重编 / Rebuild with prepared inputs
 
+旧版 v1.1 的小写 gui 图标目录可直接作为输入。构建器保留输入文件，在新目录生成 `GUI/icon/anjanath_mr.tex`，并同步更新 `content.json` 和 `actions.json` 的头像路径。两份清单都需要核对，当前 Relink 使用动作接口时读取后者。详见[头像路径与升级注意事项](../../CONTRIBUTING.md#portrait-paths)。
+
+Existing v1.1 inputs with a lowercase gui directory are accepted unchanged. The rebuild writes `GUI/icon/anjanath_mr.tex` and updates the portrait in both `content.json` and `actions.json`. Check both manifests because the current Relink action interface uses the latter. See [portrait paths and upgrades](../../CONTRIBUTING.md#portrait-paths).
+
 已有 v1.1 本地构建资料时，`ANJA_INPUT` 指向自己完整的 `runtime_mods/anjanath-lab`，`ANJA_GEN` 指向同一控制器版本生成的 `gen`。需要两份清单、怪物 ARC、图标、六页 PCM、两张火焰图集和七个自制构建表。文件名见[输入定义](../../tools/modern/bridge/ice_inputs.py)。此路径读取上述素材，从本机 GU 重新生成任务，编译两端库，不复制原来的 DLL 或 SO。不要把这些输入加入 Git。
 
 For an existing local v1.1 build, set `ANJA_INPUT` to your complete `runtime_mods/anjanath-lab` folder and `ANJA_GEN` to its matching controller tables in `gen`. Supply both manifests, the monster ARC, icon, six PCM pages, two effect atlases and seven generated includes. This path rebuilds the quest from GU and compiles both native libraries. It never reuses old DLLs or SOs. Keep these inputs out of Git.

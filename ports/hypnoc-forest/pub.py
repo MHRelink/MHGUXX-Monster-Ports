@@ -23,7 +23,7 @@ def catalog():
         if (record['state'] not in ('active', 'retired') or record['era'] != 'spinoff'
                 or record.get('runtime_module', bird.module) != OWNER
                 or record['species'] != bird.species or record['icon']['code'] != bird.icon
-                or record['icon']['path'] != bird.key.lower()
+                or record['icon']['path'] != bird.key
                 or record['maps'] != ([] if bird.variant else [MAP])
                 or record['hooks']):
             raise ValueError(f'{bird.module}: registry and WASM port disagree')

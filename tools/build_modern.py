@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 import map_port
 import registry
 from modern.project import ANJA, LUNA, NAMES, convert
-from modern.bridge.ice_inputs import GENERATED, PREPARED, missing_inputs
+from modern.bridge.ice_inputs import GENERATED, PREPARED, missing_inputs, prepared_input
 from registry_fields import require
 
 
@@ -99,7 +99,7 @@ def preflight(a, data):
                   a.tools/'re-engine/RE_RSZ/rszmhrise.json',
                   a.tools/'re-engine/REE.PAK.Tool/Projects/MHR_NSW_Release.list']
     elif a.prepared:
-        files += [a.prepared/name for name in ('actions.json', 'content.json', *PREPARED)]
+        files += [prepared_input(a.prepared, name) for name in ('actions.json', 'content.json', *PREPARED)]
         files += [a.generated/name for name in GENERATED]
     else:
         files += [a.anim/'core/formats/lmt/reader.py', a.efx/'efx_format/efxfile.py',

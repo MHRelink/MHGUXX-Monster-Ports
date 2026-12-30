@@ -8,7 +8,7 @@
   "species": 313,
   "icon": {
     "code": 12000313,
-    "path": "gui/icon/mh4g_stygian_zinogre"
+    "path": "GUI/icon/mh4g_stygian_zinogre"
   },
   "quests": [
     {
