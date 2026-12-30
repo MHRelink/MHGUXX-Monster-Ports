@@ -10,6 +10,12 @@ This is MHRelink's public repository for monster ports and weapon registration. 
 
 [Weapon registration and builds](weapons/README.md) cover equipment for GU classes, independent weapon types and styles. Import a local manifest to submit just its claims. [Retire one monster](CONTRIBUTING.md#retirement) in a shared runtime while keeping its IDs and the other hunts intact.
 
+## 跨仓库检查 / Cross-repository checks
+
+[兼容库](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/blob/main/CONTRIBUTING.md#monster-ports)对比 PR 前后的预留、正式 MOD 和开发计划。新增阻断需先解决，共享 Hook 等提示仍需混装复核。移植登记以本库为准，合并后兼容库定期生成同步提案。司银龙两个形态同包启停，三种眠鸟共用运行模块，各自保留登记。
+
+The [compatibility registry](https://github.com/MHRelink/MHGUXX-Mod-Compatibility) compares PR changes against releases and development reservations. Resolve new blockers and test shared hooks in both orders. This repository owns port declarations. The compatibility job periodically proposes metadata updates. Both Harudomerugu forms ship together. The three Hypnocatrice entries share a runtime and retain individual reservations.
+
 ## 柜台分组 / Pub groups
 
 - **新时代怪物 / New Era Monsters** — 世界及以后的正传。Mainline titles from World onward.

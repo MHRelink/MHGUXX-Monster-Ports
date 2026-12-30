@@ -31,3 +31,45 @@ jobs:
           python3 -B -m unittest discover -s tests -p 'test_*.py'
           gcc -std=c11 -O2 -Wall -Wextra -Werror menu/tests/registry_test.c -o "$RUNNER_TEMP/registry"
           "$RUNNER_TEMP/registry"
+
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+          sparse-checkout: |
+            ports
+            weapons
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: baseline
+          persist-credentials: false
+          sparse-checkout: |
+            ports
+            weapons
+      - uses: actions/checkout@v4
+        with:
+          repository: MHRelink/MHGUXX-Mod-Compatibility
+          ref: main
+          path: compatibility
+          persist-credentials: false
+      # Bootstrap only this integration PR until the checker lands on upstream main.
+      - name: Preview compatibility PR 9 for this bridge PR
+        if: github.event_name == 'pull_request' && github.head_ref == 'feature/compatibility-bridge' && hashFiles('compatibility/tools/ports_diff.py') == ''
+        uses: actions/checkout@v4
+        with:
+          repository: MHRelink/MHGUXX-Mod-Compatibility
+          ref: e5dc48200ce8829e599653644fd0eab00f4d4c9a
+          path: compatibility
+          persist-credentials: false
+      - name: Check new conflicts against releases and development reservations
+        run: |
+          echo "Compatibility revision $(git -C compatibility rev-parse HEAD)"
+          args=()
+          if test -d baseline; then args+=(--base baseline); fi
+          python3 -B compatibility/tools/ports_diff.py candidate "${args[@]}"
