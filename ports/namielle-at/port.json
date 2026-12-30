@@ -1,0 +1,34 @@
+{
+  "module": "namielle-at",
+  "runtime_module": "namielle-tower",
+  "name": "历战王溟波龙 / Arch-tempered Namielle",
+  "source": "Iceborne",
+  "maintainer": "whitenight-1",
+  "state": "reserved",
+  "era": "modern",
+  "species": 183,
+  "icon": {
+    "code": 12000126,
+    "path": "GUI/icon/namielle_at"
+  },
+  "quests": [
+    {
+      "id": 12000126,
+      "map": 17,
+      "stars": 4,
+      "rem": 91183,
+      "order": 31
+    }
+  ],
+  "items": [],
+  "maps": [],
+  "ranks": [],
+  "paths": [],
+  "hooks": [
+    {
+      "offset": "0x52aa44",
+      "mode": "after",
+      "scope": "species"
+    }
+  ]
+}
