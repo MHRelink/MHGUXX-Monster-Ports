@@ -7,7 +7,7 @@ from PIL import Image
 ICON='gui/80_texture/boss_icon/em133_00_iam.tex.28'
 
 CODE = 12000133  # private texture key; sent through manifest icons as a u32
-PORTRAIT = dict(code=CODE, path=r"gui\icon\lunagaron_mr")
+PORTRAIT = dict(code=CODE, path=r"GUI\icon\lunagaron_mr")
 RESOURCE = PORTRAIT["path"].replace("\\", "/") + ".tex"
 SIZE = 36
 # GU icon kind 3 uses the whole 36 x 36 cell. One uncompressed RGBA8 mip.

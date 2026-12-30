@@ -5,6 +5,7 @@ from pathlib import Path
 import struct
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -17,7 +18,7 @@ from test_map_port import make_quest
 def port(name,sid):
     qid=12000000+sid
     return dict(module=name,name=name,source='Test',maintainer='dev',state='active',
-                era='legacy',species=sid,icon=dict(code=qid,path='gui/icon/'+name),
+                era='legacy',species=sid,icon=dict(code=qid,path='GUI/icon/'+name),
                 quests=[dict(id=qid,map=17,stars=3,rem=91000+sid,order=qid)],
                 items=[],maps=[],ranks=[],paths=[],hooks=[])
 
@@ -52,8 +53,8 @@ class Claims(unittest.TestCase):
         cases=[dict(species=201),dict(species=1),dict(paths=['fx/test.BIN']),dict(items=[3100]),
                dict(paths=['eng/quest/questdata/questdata_12000201_eng.gmd']),
                dict(paths=['arc/enemy/em201_00.arc']), dict(paths=['../file']), dict(ranks=[2,2]),
-               dict(icon=dict(code=12000201,path='gui/icon/other')),dict(unknown=0),
-               dict(icon=dict(code=300,path='gui/icon/ONE')),dict(items=[2990]),dict(era='typo')]
+               dict(icon=dict(code=12000201,path='GUI/icon/other')),dict(unknown=0),
+               dict(icon=dict(code=300,path='GUI/icon/ONE')),dict(items=[2990]),dict(era='typo')]
         for change in cases:
             with self.subTest(change=change),self.assertRaises(ValueError):
                 reg.validate({'one':self.a,'two':dict(self.b,**change)})
@@ -137,6 +138,7 @@ class Claims(unittest.TestCase):
 
     def test_base_keeps_ids(self):
         old=deepcopy(self.data)
+        old['one']['icon']['path'] = 'gui/icon/one'
         def git(args,**kwargs):
             arg=args[3]
             if arg=='rev-parse':
@@ -179,18 +181,35 @@ class Claims(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'runtime_module'):
             self.check()
 
-    def stage(self,folder,port):
+    def test_monster_icon_casing_and_claims(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(reg, 'ROOT', Path(tmp)):
+            req = SimpleNamespace(module='later-port', action='reserve', name='New', maintainer='dev',
+                                  source='Test', species=203, quest=None, era='legacy', map=17, stars=3)
+            reg.reserve(req, self.data)
+            self.assertEqual(reg.load()['later-port']['icon']['path'], 'GUI/icon/later_port')
+        for wrong in ('gui/icon/one', 'Gui/icon/one', 'GUI/Icon/one'):
+            self.a['icon']['path'] = wrong
+            with self.subTest(wrong=wrong), self.assertRaisesRegex(ValueError, 'GUI/icon/'):
+                self.check()
+        self.a['icon']['path'] = 'GUI/icon/one'
+        self.b['paths'] = ['gui/Icon/ONE.tex']
+        with self.assertRaisesRegex(ValueError, 'already claimed'):
+            self.check()
+
+    def stage(self,folder,port,*,icon_file=None):
         root=folder/'romfs/nativeNX'
         _,claims,_=reg.validate(self.data)
         for (kind,key),owner in claims.items():
             if kind=='path' and owner==port['module'] and key.endswith(('.tex','.arc','.gmd')):
+                if key == port['icon']['path'].lower()+'.tex':
+                    key = icon_file or port['icon']['path']+'.tex'
                 (root/key).parent.mkdir(parents=True,exist_ok=True)
                 (root/key).touch()
-        (folder/'mod.ini').write_text('[mod]\nid=one\n')
+        (folder/'mod.ini').write_text(f'[mod]\nid={folder.name}\n')
         sid=port['species']
         qid=12000000+sid
         q=dict(quest_id=qid,category='hub',star=3,icons=[qid],required_species=sid)
-        m=dict(id=sid,icon_texture=port['icon'])
+        m=dict(id=sid,icon_texture=dict(port['icon'], path=port['icon']['path'].replace('/','\\')))
         stage=port['quests'][0]['map']
         if stage % 100 >= 28:
             q['required_map'] = stage % 100
@@ -211,6 +230,30 @@ class Claims(unittest.TestCase):
         arc=root/f'loc/arc/quest/q{qid}.arc'
         arc.write_bytes(mp.encode_arc(rows))
         return m,q,arc
+
+    def test_icon_spelling_on_disk_and_in_both_manifests(self):
+        owner = 'anjanath-lab'
+        self.data = {owner: port(owner, 180)}
+        p = self.data[owner]
+        for wrong in ('gui/icon/anjanath-lab.tex', 'GUI/icon/ANJANATH-LAB.tex', None):
+            with self.subTest(icon_file=wrong), tempfile.TemporaryDirectory() as tmp:
+                folder = Path(tmp)/owner
+                actor, quest, _ = self.stage(folder, p, icon_file=wrong)
+                batch = dict(monsters=[actor], quests=[quest])
+                for filename in ('content.json', 'actions.json'):
+                    (folder/filename).write_text(json.dumps(batch))
+                if wrong:
+                    with self.assertRaisesRegex(ValueError, 'exact icon file spelling'):
+                        reg.check_mods(Path(tmp), self.data)
+                    continue
+                reg.check_mods(Path(tmp), self.data)
+                bad = deepcopy(batch)
+                bad['monsters'][0]['icon_texture']['path'] = r'gui\icon\anjanath-lab'
+                for filename in ('content.json', 'actions.json'):
+                    (folder/filename).write_text(json.dumps(bad))
+                    with self.assertRaisesRegex(ValueError, filename):
+                        reg.check_mods(Path(tmp), self.data)
+                    (folder/filename).write_text(json.dumps(batch))
 
     def test_shared_runtime(self):
         self.b.update(runtime_module='one',ranks=[3],items=[3101])

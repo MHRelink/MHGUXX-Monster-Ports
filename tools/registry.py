@@ -69,7 +69,7 @@ def installed_members(data, mod):
     return [p for p in data.values() if runtime_id(p) == mod and p['state'] != 'retired']
 
 
-def validate(data):
+def validate(data, *, historical=False):
     require(data, 'empty registry')
     owners, hooks, routes, maps = {}, {n:{'hunt-collections':False} for n in MENU}, [], {}
     states = {}
@@ -136,6 +136,9 @@ def validate(data):
             take('icon', integer(p['icon']['code'],197,2**32-1))
             icon = pathkey(p['icon']['path'])
             require(len(icon)<=63 and '.' not in icon,'icon path must be an extensionless resource key')
+            if not historical and icon.startswith('gui/'):
+                prefix = 'GUI/icon/' if icon.startswith('gui/icon/') else 'GUI/'
+                require(p['icon']['path'].startswith(prefix), f'monster icon path must start with {prefix}')
             take('path',icon+'.tex')
             for rank in p['ranks']:
                 take('part/capture', (sid,integer(rank,0,4)))
@@ -192,7 +195,9 @@ def check_base(ref, data, claims):
             add_record(old, parts[1], parse(git('show',sha+':'+path)), parts[0])
     if not old:
         return
-    for key, module in validate(old)[1].items():
+    # Old revisions used gui/. Compare their case-insensitive claims without
+    # imposing the new runtime spelling on the base revision.
+    for key, module in validate(old, historical=True)[1].items():
         require(claims.get(key)==module, f'{key} belongs to {module}. Retire instead of recycling.')
     for mid,p in old.items():
         require(mid in data and is_weapon(data[mid]) == is_weapon(p), f'{mid}: missing or changed module')
@@ -210,6 +215,14 @@ def check_weapon_sources(data, root=None):
             if path.exists():
                 require(path.is_file() and not path.is_symlink(), f'invalid {path}')
                 weapon_registry.check_content(p, parse(path.read_text('utf-8-sig')))
+
+
+def check_portrait(label, monster, icon):
+    sid = monster['id']
+    require(('icon_texture' in monster) != ('texture' in monster), f'{label}: expected one icon for {sid}')
+    tex = monster.get('texture', monster.get('icon_texture'))
+    require(tex['code'] == icon['code'] and tex['path'].replace('\\', '/') == icon['path'],
+            f"{label}: icon mismatch for {sid}, expected {icon['path']} (case sensitive)")
 
 
 def check_mods(root, data):
@@ -230,14 +243,17 @@ def check_mods(root, data):
             continue
         mod = folder.name
         rom=folder/'romfs/nativeNX'
+        spellings = {}
         for f in rom.rglob('*'):
             if f.is_file():
-                key=f.relative_to(rom).as_posix().casefold()
+                relative = f.relative_to(rom).as_posix()
+                key = relative.casefold()
                 owner=claims.get(('path',key))
                 require((runtime.get(owner)==mod and (owner, key) in required) or (owner is None and mod not in data),
                         f'{mod}: {key} owned by {owner or "no port (add to paths)"}')
                 require(key not in paths,f'{mod} and {paths.get(key)} overlay {key}')
                 paths[key]=mod
+                spellings[key] = relative
         if mod=='hunt-collections':
             actual = (folder/'hunts.tsv').read_text('utf-8-sig')
             require(actual==table,'hunt-collections: stale table, regenerate from main')
@@ -280,10 +296,15 @@ def check_mods(root, data):
         for m in monsters:
             sid=m['id']
             icon=data[claims['species',sid]]['icon']
-            require(('icon_texture' in m) != ('texture' in m), f'{mod}: expected one icon for {sid}')
-            tex=m.get('texture',m.get('icon_texture'))
-            require(tex['code']==icon['code'] and pathkey(tex['path'].replace('\\','/'))==pathkey(icon['path']),
-                    f'{mod}: icon mismatch for {sid}')
+            check_portrait(f'{mod}/content.json', m, icon)
+            # Windows resolves an incorrectly cased path too. Use the actual directory entries.
+            texture = icon['path'] + '.tex'
+            require(spellings.get(texture.casefold()) == texture,
+                    f'{mod}: expected exact icon file spelling {texture}')
+            if mod == 'anjanath-lab':
+                actor, = parse((folder/'actions.json').read_text('utf-8-sig'))['monsters']
+                require(actor['id'] == sid, f'{mod}/actions.json: species mismatch')
+                check_portrait(f'{mod}/actions.json', actor, icon)
             if 'rewards' in m.get('controller',{}):
                 ranks.extend((sid,i) for i in range(5))
         require(sorted(ranks)==sorted((p['species'],r) for p in members for r in p['ranks']),
@@ -346,7 +367,7 @@ def reserve(a, data):
         sid = a.species
         qid = a.quest if a.quest is not None else 12000000 + sid
         p.update(era=a.era, species=sid, items=[], maps=[], ranks=[],
-                 icon=dict(code=qid, path='gui/icon/'+mid.replace('-','_').replace('.','_')),
+                 icon=dict(code=qid, path='GUI/icon/'+mid.replace('-','_').replace('.','_')),
                  quests=[dict(id=qid, map=a.map, stars=a.stars, rem=91000+sid, order=qid)])
     validate({**data, mid:p})
     path = record_path(p)

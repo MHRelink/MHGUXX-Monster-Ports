@@ -8,7 +8,7 @@
   "species": 544,
   "icon": {
     "code": 12000544,
-    "path": "gui/icon/mh4g_molten_tigrex"
+    "path": "GUI/icon/mh4g_molten_tigrex"
   },
   "quests": [
     {

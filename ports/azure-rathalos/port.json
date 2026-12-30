@@ -8,7 +8,7 @@
   "species": 258,
   "icon": {
     "code": 12000258,
-    "path": "gui/icon/mh4g_azure_rathalos"
+    "path": "GUI/icon/mh4g_azure_rathalos"
   },
   "quests": [
     {

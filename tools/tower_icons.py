@@ -61,7 +61,7 @@ def texture(species):
 
 def portrait(species):
     code, _, _, name = CELLS[species]
-    return dict(code=code, path='gui\\icon\\' + name)
+    return dict(code=code, path='GUI\\icon\\' + name)
 
 
 def resource(species):

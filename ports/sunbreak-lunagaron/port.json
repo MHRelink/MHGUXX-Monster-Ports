@@ -8,7 +8,7 @@
   "species": 181,
   "icon": {
     "code": 12000133,
-    "path": "gui/icon/lunagaron_mr"
+    "path": "GUI/icon/lunagaron_mr"
   },
   "quests": [
     {
