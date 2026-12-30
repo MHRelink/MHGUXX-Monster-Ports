@@ -21,7 +21,27 @@
   ],
   "items": [],
   "maps": [],
-  "ranks": [],
+  "ranks": [
+    1,
+    2,
+    4
+  ],
   "paths": [],
-  "hooks": []
+  "hooks": [
+    {"offset": "0x684b4", "mode": "before", "scope": "species"},
+    {"offset": "0xf03620", "mode": "exclusive", "scope": "species", "size": 8},
+    {"offset": "0xeef31c", "mode": "exclusive", "scope": "species", "size": 8},
+    {"offset": "0x7dc2c", "mode": "exclusive", "scope": "species", "size": 8},
+    {"offset": "0xeefed0", "mode": "exclusive", "scope": "species", "size": 8},
+    {"offset": "0xef3214", "mode": "exclusive", "scope": "species", "size": 8},
+    {"offset": "0xb1d1c", "mode": "exclusive", "scope": "species", "size": 8},
+    {"offset": "0xf060c4", "mode": "exclusive", "scope": "species", "size": 8},
+    {"offset": "0xef4484", "mode": "exclusive", "scope": "species", "size": 8},
+    {"offset": "0xef6450", "mode": "exclusive", "scope": "species", "size": 8},
+    {"offset": "0xef6338", "mode": "exclusive", "scope": "species", "size": 8},
+    {"offset": "0xefa930", "mode": "exclusive", "scope": "species", "size": 8},
+    {"offset": "0xefaa6c", "mode": "exclusive", "scope": "species", "size": 8},
+    {"offset": "0xefaab4", "mode": "exclusive", "scope": "species", "size": 8},
+    {"offset": "0x70028", "mode": "exclusive", "scope": "species", "size": 8}
+  ]
 }

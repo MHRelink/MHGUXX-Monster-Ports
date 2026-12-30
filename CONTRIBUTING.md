@@ -27,12 +27,35 @@ git push -u origin reserve/example-port
 3. **Activate** on your development branch. Change `reserved` to `active`, rebuild the menu and mod, check the staging tree, then test acceptance, departure, spawn, combat, completion, return and menu fallback. Report the host, module order, coverage and gaps.
 4. **Retire** with `retired`. Preserve IDs and paths for old saves and installations. Only `active` entries reach the menu. Keep generated tables, game data, logs, saves, keys, SDKs, third-party or decompiled code and build outputs out of Git.
 
+## 武器 / Weapons
+
+武器按运行模块登记，先读[预留、导入和构建示例](weapons/README.md)。首个 PR 只提交自己的 `weapons/<module>/weapon.json`。模块名、物品、文件和 Hook 与怪物一起查冲突。武器不占物种号或任务号。
+
+Reserve each weapon runtime with one `weapons/<module>/weapon.json` in its first PR. See the [weapon examples](weapons/README.md). Module names, items, file paths and hooks share conflict checks with monster ports. Weapons need no species or quest IDs.
+
+<a id="retirement"></a>
+## 单独退役 / Retire one registration
+
+~~~sh
+python -B -X utf8 tools/registry.py retire --module example-port --dry-run
+python -B -X utf8 tools/registry.py retire --module example-port
+python -B -X utf8 tools/registry.py check --base origin/main
+~~~
+
+先预览。第二条命令只将这一份登记改成 `retired`。保留原目录、物种、任务、报酬、物品、图标、路径、武器编号和 `runtime_module`。主登记也能退役，仍在用的形态继续沿用原来的运行目录、地图和地图提供者登记的附加路径。清空整组前，先处理其他任务对该地图的依赖。武器种类仍有其他模块在用时也会阻止退役。
+
+**重建怪物包和酒馆。** 排除已退役形态的怪物、任务、图标、专用物品、奖励和私有文件。单改酒馆表会让旧包中的任务回到普通柜台。用空目录核对 `check --mods`，退出游戏，备份存档，移走旧运行目录后再装重建的版本。全部退役才移走整个包。仓库命令不修改玩家的安装目录、开关和存档。
+
+Preview first. The second command marks only the selected record as `retired`. Keep its directory, claims and original runtime binding. A retired primary still identifies the runtime, maps and extra map-provider files for surviving forms. Resolve external map or weapon-type dependencies before removing their last provider.
+
+**Rebuild the monster and Pub together.** Exclude retired actors, hunts, icons, private items, rewards and files. Changing the menu alone can return old hunts to the regular counter. Audit a clean staging tree with `check --mods`. Back up saves, close the game and replace the old module directory instead of overlaying stale files. Remove the whole module when the last form retires. Registry commands leave installations, preferences and saves alone.
+
 ## 登记字段 / Claims
 
 | 字段 / Field | 约定 / Convention |
 | --- | --- |
 | `module`, `maintainer`, `source` | 目录名与 mod.ini 的 id 一致，填写负责人和来源作品。Match the directory and mod.ini ID. Identify the owner and source game. |
-| `runtime_module` | 可选：共用一个运行包的副形态只在此指定主登记名。主副需同负责人、同状态，不能链式引用。仍逐物种占号；酒馆使用主包 ID，`--mods` 核对主目录中的合并清单与资源。Optional for a form shipped in another registration’s module. Point directly to a primary with the same maintainer and state. Keep claims separate; use the primary’s mod.ini ID, combined content.json and RomFS. |
+| `runtime_module` | 副形态直接指向同一负责人的主登记。未退役成员的状态须一致。酒馆和 `--mods` 始终使用主包 ID。Point directly to a primary with the same maintainer. Non-retired members must agree on status. The Pub and staging audit retain the primary runtime ID. |
 | `era` | `modern` = 新时代 / New. `legacy`、`spinoff` = 旧时代 / Old. |
 | `species`, `icon` | 登记完整物种号和独占图标编号、路径。模板可复用。Use the full species ID and a unique icon code and key. Base templates may be shared. |
 | `quests` | 每项写 `id`、`map`、`stars`、`rem`、`order`。可另填 `template`。同一怪物多任务需不同任务号与报酬后五位。Use unique quest IDs and private reward suffixes per hunt. Stars 1–8 control grouping. Order breaks ties by quest ID. |
@@ -44,3 +67,11 @@ git push -u origin reserve/example-port
 `check --base origin/main` 保留已合入的占用。`check --mods` 读取隔离构建目录下的模块，不根据启用表过滤。分别检查所有权、声明与实际文件、地图依赖及任务 ARC 与散装文件。登记检查无法发现所有代码行为或 ARC 内部共享资源冲突，仍需审查和实测。共享菜单的七处入口由菜单独占。
 
 `check --base origin/main` preserves merged claims. `check --mods` examines all modules in the staged tree regardless of enabled state. It checks ownership, declared resources, map dependencies and consistency between quest archives and loose data. Review runtime behavior and shared internal archive paths separately. Seven Pub hooks are reserved for the menu.
+
+对于占用多个指令位置的独占修改，用 `mode: "exclusive"` 并显式填写字节数 `size`。例如狱狼龙按 14 段、每段 8 字节登记，第二个指令位置也会拒绝重叠。只有物种条件匹配后才执行的独占修改，仍要登记为独占。
+
+For an exclusive patch spanning several instruction words, set `mode` to `exclusive` and declare its byte length in `size`. Stygian Zinogre reserves fourteen 8-byte ranges. Each second word is checked for overlap too, even when the behavior runs only on the specified species.
+
+体型入口 `+0x684B4` 由樱火龙、苍火龙和狱狼龙以 `before` 共用，只处理各自的物种、任务和抽签值。双火龙共用的弹体槽初始化为 `+0xD0CA90`。苍火龙另在 `+0x48C4F0` 过滤本次追击请求。更改结果或跳过原分支的 AROUND 在登记表中使用 `exclusive`。樱火龙 `+0xB0A30` 始终续接一次，仅修正转身三连第一发的起播边界。苍火龙 `+0x75338` 仅在指定飞行追击完整收招时改走原生空中收招。跨物种验证请交换加载顺序，再用原版 11306 核对雌雄火龙。
+
+Pink, Azure and Stygian share the size selector at `+0x684B4` with species, quest and draw checks. The two Rath variants share shell assignment at `+0xD0CA90`. Azure filters its pursuit request at `+0x48C4F0`. Reserve an AROUND handler as `exclusive` if it can change a result or replace a branch. Pink forwards `+0xB0A30` once and corrects the first spinning shot at its entry boundary. Azure redirects `+0x75338` to native aerial recovery only at the end of its verified pursuit. Swap load order and compare both retail species in quest 11306.

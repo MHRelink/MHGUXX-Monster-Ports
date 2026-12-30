@@ -111,19 +111,28 @@ int main(void){
     assert(env && init && think && wasm_runtime_lookup_function(inst,"draw_mist"));
     uint32_t a=99;
     assert(wasm_runtime_call_wasm(env,init,0,&a) && a==0 && exchange && samples);
+    unsigned forms=(ACTIVE_FORMS&1)+((ACTIVE_FORMS>>1)&1)+((ACTIVE_FORMS>>2)&1);
     for(int round=0;round<10;round++){
         for(uint32_t s=174;s<=686;s+=256){
             assert(tick(s,1,517,0,0,0)==UINT32_MAX);
+            if (!(ACTIVE_FORMS & (1u<<(s>>8)))) {
+                assert(tick(s,1,4,2,0,0)==UINT32_MAX);
+                continue;
+            }
             assert(tick(s,1,4,2,0,0)!=UINT32_MAX);
             assert(tick(s,108,4,108,1,0)==UINT32_MAX);
         }
-        for(int i=0;i<=138;i++)assert(tick(686,120,i?4:5,i,0,0)==UINT32_MAX);
-        assert(tick(686,121,4,19,0,RM_MONSTER_LANDED)==122);
-        assert(tick(686,122,5,0,0,0)==UINT32_MAX);
-        assert(tick(686,122,4,42,0,0)==126);
+        if (ACTIVE_FORMS & 4) {
+            for(int i=0;i<=138;i++)assert(tick(686,120,i?4:5,i,0,0)==UINT32_MAX);
+            assert(tick(686,121,4,19,0,RM_MONSTER_LANDED)==122);
+            assert(tick(686,122,5,0,0,0)==UINT32_MAX);
+            assert(tick(686,122,4,42,0,0)==126);
+        }
         for(uint32_t s=174;s<=686;s+=256)assert(tick(s,68,128,0,0,0)==UINT32_MAX);
     }
-    assert(launches==30 && flights>700 && plays==70 && active==7 && stops==30);
+    assert(launches==10*forms && active==ACTIVE_FORMS && stops==10*forms);
+    assert((ACTIVE_FORMS & 4) ? flights>700 : flights==0);
+    assert(plays==20*forms + ((ACTIVE_FORMS & 4) ? 10 : 0));
     wasm_runtime_destroy_exec_env(env);
     wasm_runtime_deinstantiate(inst);
     wasm_runtime_unload(module);

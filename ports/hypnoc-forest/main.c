@@ -268,7 +268,7 @@ RM_EXPORT("rmod_monster_think_v2") uint32_t think(RmMonsterExchangeV2 *x) {
     uint32_t flags=f->flags;
     if (v->size!=sizeof *v || v->version!=2 || !f->instance || flags&RM_MONSTER_REPLICA) return RM_MONSTER_DEFAULT;
     unsigned variant=form(f->species);
-    if (variant>=3) return RM_MONSTER_DEFAULT;
+    if (variant>=3 || !(ACTIVE_FORMS & (1u<<variant))) return RM_MONSTER_DEFAULT;
     Bird *b=NULL;
     for (int i=0;i<8;i++) {
         if (birds[i].instance==f->instance) {b=&birds[i]; break;}

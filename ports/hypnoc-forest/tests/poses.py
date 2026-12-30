@@ -4,7 +4,7 @@ from struct import unpack_from
 from math import isfinite
 import json, sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from birds import BIRDS
+import pub
 from inputs import arguments
 from assets import Assets, u32
 import motions
@@ -43,7 +43,10 @@ def channels(raw,ofs,frames):
 def run():
     paths = arguments(__doc__)
     assets = Assets(paths)
-    for b in BIRDS:
+    records, _ = pub.catalog()
+    monsters = {m['id']: m for m in json.loads((paths.mod/'content.json').read_bytes())['monsters']}
+    assert set(monsters) == {b.species for b in pub.active_birds(records)}
+    for b in pub.active_birds(records):
         _,skl,_,motion=assets.pack(b.source)
         joints=motions.skeleton(skl)
         # Check traversal order used by the original three FSKL motion layers.
@@ -66,7 +69,7 @@ def run():
         # The original GU em074 rig omits three 9-track auxiliary clips.
         omitted={179,180,181} if b.source==74 else set()
         assert all(u32(bank[k],4)==9 for k in omitted)
-        controller=json.loads((paths.mod/'content.json').read_bytes())['monsters'][b.variant]['controller']
+        controller=monsters[b.species]['controller']
         assert not omitted.intersection(m['clip'] for m in controller['moves'])
         slots-=omitted
         assert slots=={s for s in range(200) if u32(raw,8+4*s)}

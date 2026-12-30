@@ -1,10 +1,14 @@
-# MHGUXX Monster Ports · 怪物移植协作仓库
+# MHGUXX Monster Ports · 怪物移植与武器登记
 
 面向有权限的 MHRelink 组织成员。每只怪物一个目录、一名登记负责人。合并编号预留后再开始移植。独立的酒馆菜单从登记文件生成列表，使用上游 [MHGUXX-Relink](https://github.com/MHRelink/MHGUXX-Relink) 的 Runtime Mods 接口。
 
 Private development workspace for authorized MHRelink members. Keep one directory and a named maintainer per monster. Merge a reservation before starting the port. The independent Pub menu reads a generated catalog and runs on upstream Relink.
 
 [登记与冲突处理 / Contributing](CONTRIBUTING.md) · [双端构建与换图 / Build and maps](BUILD.md) · [安装与卸载 / Installation](menu/INSTALL.txt) · [检查 / Checks](https://github.com/MHRelink/MHGUXX-Monster-Ports/actions/workflows/registry.yml)
+
+[武器登记与构建](weapons/README.md)支持原生武器装备、独立武器种类和风格。武器作者可导入本地清单，只提交编号预留。怪物共用运行包时也能[单独退役](CONTRIBUTING.md#retirement)，保留全部旧编号和其他任务。
+
+[Weapon registration and builds](weapons/README.md) cover equipment for GU classes, independent weapon types and styles. Import a local manifest to submit just its claims. [Retire one monster](CONTRIBUTING.md#retirement) in a shared runtime while keeping its IDs and the other hunts intact.
 
 ## 柜台分组 / Pub groups
 
@@ -13,12 +17,12 @@ Private development workspace for authorized MHRelink members. Keep one director
 
 | 分组 / Group | 模块 / Module | 物种 / Species | 任务 / Quest | 仓库内容 / Included |
 | --- | --- | ---: | ---: | --- |
-| 新 / New | [蛮颚龙 Anjanath](ports/anjanath-lab) | 180 | 12000100 | 登记 / Registry |
-| 新 / New | [冰狼龙 Lunagaron](ports/sunbreak-lunagaron) | 181 | 12000133 | 登记 / Registry |
-| 旧 / Old | [狱狼龙 Stygian Zinogre](ports/stygian-zinogre) | 313 | 12000313 | 登记 / Registry |
-| 旧 / Old | [大轰龙 Molten Tigrex](ports/molten-tigrex) | 544 | 12000544 | 登记和源码 / Registry + recipe |
-| 旧 / Old | [樱火龙 Pink Rathian](ports/pink-rathian) | 257 | 12000257 | 登记和源码 / Registry + recipe |
-| 旧 / Old | [苍火龙 Azure Rathalos](ports/azure-rathalos) | 258 | 12000258 | 登记和源码 / Registry + recipe |
+| 新 / New | [蛮颚龙 Anjanath](ports/anjanath-lab) | 180 | 12000100 | v1.1-Relink · [源码 / Source](ports/anjanath-lab) |
+| 新 / New | [冰狼龙 Lunagaron](ports/sunbreak-lunagaron) | 181 | 12000133 | v0.7-Relink · [源码 / Source](ports/sunbreak-lunagaron) |
+| 旧 / Old | [狱狼龙 Stygian Zinogre](ports/stygian-zinogre) | 313 | 12000313 | v0.8-Relink · [源码 / Source](ports/stygian-zinogre) |
+| 旧 / Old | [大轰龙 Molten Tigrex](ports/molten-tigrex) | 544 | 12000544 | v0.4-Relink · [源码 / Source](ports/molten-tigrex) |
+| 旧 / Old | [樱火龙 Pink Rathian](ports/pink-rathian) | 257 | 12000257 | v0.4-Relink · [源码 / Source](ports/pink-rathian) |
+| 旧 / Old | [苍火龙 Azure Rathalos](ports/azure-rathalos) | 258 | 12000258 | v0.4-Relink · [源码 / Source](ports/azure-rathalos) |
 | 旧 / Old | [眠鸟 Hypnocatrice](ports/hypnoc-forest) | 174 | 11974001 | 登记和源码 / Registry + source |
 | 旧 / Old | [苍眠鸟 Breeding Hypnocatrice](ports/mhfz-em078) | 430 | 11974002 | 登记和[共享源码](ports/hypnoc-forest) / Registry + shared source |
 | 旧 / Old | [苍白眠鸟 Silver Hypnocatrice](ports/mhfz-em082) | 686 | 11974003 | 登记和[共享源码](ports/hypnoc-forest) / Registry + shared source |
@@ -39,10 +43,17 @@ The original six hunts use the Tower. Run `python tools/registry.py list` for al
 
 ## 使用范围 / Scope
 
-仓库提供入口 v1.3、三套 4G v0.2 构建脚本、[边境 Z 眠鸟三种 v0.3.0 源码与构建说明](ports/hypnoc-forest)、[司银龙两型 v0.6.1 源码与构建说明](ports/mhfz-em140)和登记工具。自行准备合法本地资源、SDK 及工具链。没有可直接下载的成品或游戏数据。仅登记的三项需另装兼容版本。将双端通用包解压到 Relink 数据根目录，启用入口与所选怪物并重启。仅限离线单人。
+仓库提供酒馆入口 v1.3、上表十一项任务的自制源码和构建工具。[三种眠鸟 v0.3.0](ports/hypnoc-forest)共用一个 WASM 模块，[两型司银龙 v0.6.1](ports/mhfz-em140)共用另一个。先读[本地输入和双端构建](BUILD.md)。[狱狼龙](ports/stygian-zinogre)需要原移植的两份私有输入。[蛮颚龙](ports/anjanath-lab)支持从已解出的冰原素材转换，也可复用本地已生成的素材和战斗表。仓库不提供游戏数据、第三方依赖或成品下载。
 
-This repository includes menu v1.3, three MH4G v0.2 recipes, the [MHF-Z Hypnocatrice trio v0.3.0 source and build instructions](ports/hypnoc-forest), the [Harudomerugu pair v0.6.1 source and build instructions](ports/mhfz-em140) and the registry. Supply your own lawful local inputs, SDK and toolchain. This repository provides no prebuilt downloads or game assets. The three registry-only entries describe separately maintained compatible mods. Extract each universal Recomp ZIP to the active Relink data root, enable the menu and selected ports, then restart. Offline solo use only.
+The repository contains the Pub menu v1.3 and original source and build tools for the eleven hunts above. The [Hypnocatrice trio v0.3.0](ports/hypnoc-forest) shares one WASM module, and the [Harudomerugu pair v0.6.1](ports/mhfz-em140) shares another. Start with [local inputs and builds](BUILD.md). [Stygian Zinogre](ports/stygian-zinogre) requires two private inputs from the earlier port. [Anjanath](ports/anjanath-lab) supports both decoded Iceborne assets and prepared local build inputs. Supply your own game data, external tools and SDK. No prebuilt downloads are hosted here.
 
-MHGU 1.4.0、原生 ABI 17、官方 [Relink 1.0-preview](https://github.com/MHRelink/MHGUXX-Relink/releases/tag/1.0-preview)。Windows 实测两组、原六怪混装、受控结算回城和密林 2 区樱火龙。Android ARM64 仅编译。三种眠鸟 v0.3.0 尚待双端游戏内实测。联机、任意地图及跨区 AI 未验证。自动检查只覆盖登记和模拟数据。当前私有仓库无服务端强制分支保护，请合并前检查最新结果。
+使用 MHGU 1.4.0 和官方 [Relink 1.0-preview](https://github.com/MHRelink/MHGUXX-Relink/releases/tag/1.0-preview)（原生 ABI 17）。从同一分支构建入口和所选怪物，先在隔离目录检查。退出游戏并备份存档，再将各自的 `runtime_mods` 合入当前数据根目录，启用后重启。仅限离线单人。
 
-Target MHGU 1.4.0 and native ABI 17 on official Relink 1.0-preview. Windows checks covered both groups, the original six ports loaded together, assisted completion and return, and Pink Rathian in Jungle area 2. Android ARM64 was built only. The Hypnocatrice trio v0.3.0 awaits in-game testing on both platforms. Multiplayer, arbitrary maps and cross-area AI are untested. CI uses registry and synthetic data. This private repository currently lacks enforced branch protection. Check the latest result before merging.
+Use MHGU 1.4.0 with [Relink 1.0-preview](https://github.com/MHRelink/MHGUXX-Relink/releases/tag/1.0-preview) and native ABI 17. Build the menu and chosen modules from the same checkout and check an isolated staging tree. Close the game, back up saves and merge each `runtime_mods` into the active data root. Enable the modules and restart. Offline solo play only.
+
+## 验证范围 / Verification
+
+- 六只怪物和酒馆均编译了 Windows x64 和 Android ARM64 库。Windows 隔离启动时七个模块全部加载，六只怪物均注册成功并正常退出。四只 4G 怪物和冰狼龙使用本地源输入重建。蛮颚龙使用已有本地素材和战斗表，完整转换缺少两张公共纹理及音频路由表。详见[蛮颚龙输入说明](ports/anjanath-lab)。
+- 早前 Windows 实测覆盖两组任务、受控结算回城，以及密林 2 区樱火龙与冰狼龙交战和大轰龙抛掷。未用本次构建逐只通关。三种眠鸟 v0.3.0 仍待双端游戏内实测。Android 仅编译。联机、任意地图及跨区 AI 未验证。
+- Built Windows x64 and Android ARM64 libraries for the six original ports and the Pub. In an isolated Windows launch all seven modules loaded, all six monsters registered and the game shut down normally. The four MH4G ports and Lunagaron were rebuilt using local source inputs. Anjanath used prepared assets and generated combat tables. Its [full conversion](ports/anjanath-lab) still needs two shared textures and an audio routing bank.
+- Earlier Windows tests covered both groups, assisted clears and return, Pink Rathian and Lunagaron combat in Jungle area 2, and a Molten Tigrex throw there. The current builds have not been played through individually. The Hypnocatrice trio v0.3.0 still awaits in-game testing. Android is compile-only. Multiplayer, arbitrary stages and cross-area AI are untested.

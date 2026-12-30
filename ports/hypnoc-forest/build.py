@@ -1,4 +1,4 @@
-"""Build the independent Relink WASM module for all three Great Forest hunts."""
+"""Build one Relink WASM module for the remaining Great Forest hunts."""
 from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
@@ -81,7 +81,7 @@ def title(bird,resources,control):
                 ailments=dict(allow_capture=False,base_thresholds=True),controller=control,
                 note=dict(family=4,danger=4+bird.variant,capturable=False,after_hunt=True,description=bird.about,tips=bird.tips))
 
-def header(blob,programs,sounds,nsamples):
+def header(blob,programs,sounds,nsamples,mask):
     def table(v):
         return json.dumps(v,allow_nan=False,separators=(',',':')).replace('[','{').replace(']','}')
     def choices(ai):
@@ -105,7 +105,7 @@ static const float limits[3][4]={table([p['thresholds'] for p in programs])};
 static const unsigned turn[5]={table(ai['turn'])};
 static const int aim[11][2]={table(ai['aim'])};
 static const int rounds[][5]={table(rounds)};
-enum {{ SHOT_ROW={len(ai['rows'])}, FIELD_ROW=SHOT_ROW+2, SAMPLES={nsamples} }};
+enum {{ SHOT_ROW={len(ai['rows'])}, FIELD_ROW=SHOT_ROW+2, SAMPLES={nsamples}, ACTIVE_FORMS={mask} }};
 static const float midpoint={ai['midpoint']};
 static const float duration[3]={table(ai['durations'])};
 static const float radius[5]={table(ai['radii'])};
@@ -150,22 +150,27 @@ def build(paths):
     # Reference only. The installable menu always comes from tools/build_menu.py.
     (paths.out / 'hunts.tsv').write_bytes(table.encode('utf-8'))
     monsters,quests,programs=[],[],[]
+    mask = pub.active_mask(records)
     for b in BIRDS:
-        print('Building',b.tag,b.names[8],flush=True)
+        # All three programs feed shared tables indexed by the original variant.
         ai,hde,hts=fz_ai.read(paths.fz.parent,checked,b.source)
+        programs.append(ai)
+        if not mask & (1 << b.variant):
+            continue
+        print('Building',b.tag,b.names[8],flush=True)
         name='ai-source.json' if not b.variant else f'ai-source-{b.source:03}.json'
         (paths.out/name).write_bytes(json.dumps(ai,ensure_ascii=False,indent=2).encode())
         resources,lmt=assets.monster(b,hde,hts)
         assets.icon(b)
         monsters.append(title(b,resources,controller(b,ai,hde,lmt)))
         quests.append(assets.quest(b))
-        programs.append(ai)
     area=dict(id=MAP,areas=9,name='Great Forest',names=translated('樹海','Great Forest','樹海','树海'))
     blob=json.dumps(dict(monsters=monsters,maps=[area],quests=quests),ensure_ascii=False,allow_nan=False,separators=(',',':'))
     for target in (paths.out,paths.mod): (target/'content.json').write_bytes(blob.encode())
     sounds,count=voices.generate(assets)
-    (paths.out/'hunt.h').write_bytes(header(blob,programs,sounds,count).encode())
-    ini = (f'[mod]\nid = {OWNER}\nname = 树海眠鸟三种 · Hypnocatrice Trio\n'
+    (paths.out/'hunt.h').write_bytes(header(blob,programs,sounds,count,mask).encode())
+    label = '树海眠鸟三种 · Hypnocatrice Trio' if mask == 7 else '树海眠鸟 · Hypnocatrice'
+    ini = (f'[mod]\nid = {OWNER}\nname = {label}\n'
            f'version = {VERSION}\nkind = wasm\napi = 1\ngame = 1.4.0\nwasm = mod.wasm\n')
     (paths.mod / 'mod.ini').write_bytes(ini.replace('\n', '\r\n').encode('utf-8'))
     compile_guest(paths)

@@ -6,7 +6,11 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 EXACT = {'.gitignore', '.gitattributes', '.github/workflows/registry.yml', '.githooks/pre-commit',
-         'menu/INSTALL.txt', 'menu/mod.ini', 'requirements.txt'}
+         'menu/INSTALL.txt', 'menu/mod.ini', 'requirements.txt',
+         'ports/stygian-zinogre/arm_clock.s', 'ports/stygian-zinogre/charge.s',
+         'ports/stygian-zinogre/turn.s', 'tools/modern/requirements.txt',
+         'tools/modern/writer/Cargo.toml', 'tools/modern/writer/Cargo.lock',
+         'tools/modern/writer/src/main.rs'}
 EXCLUDED = {'04_assets', 'romfs', 'exefs', 'vendor', 'sdk', 'saves', 'runtime_mods', '.venv'}
 PRIVATE = re.compile(r'(?i)(?:[a-z]:[\\/](?:users|aaagpt|gumod|program files)[\\/]|'
                      r'/home/[a-z0-9_.-]+/|-----BEGIN [A-Z ]*PRIVATE KEY-----|'
@@ -26,7 +30,8 @@ def main():
         file = PurePosixPath(path)
         allowed = (path in EXACT or file.suffix == '.md' or
                    re.fullmatch(r'ports/[a-z0-9_.-]+/port\.json',path) or
-                   (file.parts[0] in {'menu','ports','tools','tests'} and
+                   re.fullmatch(r'weapons/[a-z0-9_.-]+/(weapon|content)\.json',path) or
+                   (file.parts[0] in {'menu','ports','tools','tests','weapons'} and
                     file.suffix in {'.c','.h','.inc','.py'}))
         if (not allowed or any(t.lower() in EXCLUDED for t in file.parts) or
                 mode not in ('100644','100755') or stage != '0'):

@@ -28,11 +28,13 @@ def scripts(v,g):
   l,s=struct.unpack_from('<II',v,o+i*16);yield v[s:s+l]
 
 
-from motions import rebuild
+from motions import rebuild,entries
+import traits
+from mesh import convert
 
 MOD='pink-rathian'
 LIBRARY='pink'
-VERSION='0.2.0'
+VERSION='0.4.0'
 def texture(orig):
  import texture2ddecoder as td, numpy as np
  from PIL import Image
@@ -109,14 +111,18 @@ def commands(emc,stock):
 
 def build(out, run):
  p=base/'em003.arc'
+ models={r[0].endswith('_tail'):read(p,r)for r in rows(p) if r[0].startswith('enemy') and read(p,r)[:3]==b'MOD'}
  emc=next(read(p,r)for r in rows(p) if r[0].endswith('_cmd'))
  p2=base/'em_data.arc'
  etd=next(read(p2,r) for r in rows(p2) if 'em003' in r[0] and read(p2,r)[:3]==b'etd')
+ emd=next(read(p2,r) for r in rows(p2) if 'em003' in r[0] and read(p2,r)[:3]==b'emd')
+ quests=base/'quest01.arc'
+ original=next(read(quests,r) for r in rows(quests)if r[0]==r'quest\m10833')
  code=(ROOT/'04_assets/MH4G exefs/exefs_up/code.bin').read_bytes()
+ check(u(code,0x83a280)==0x51eb851f and u(code,0x815520)==0xdaffff82,'MH4G choice VM')
  check((u(etd,12),u(etd,112),u(etd,116))==(54,976,3176),'ETD')
- check([u(code,j) for j in (0x5cdf8c,0x5cdf90,0x5cdfa4,0x5cdfa8)]==
-       [1075,1073,1074,1076],'4G tail routes')
- clips={int(r[0][-1]):read(p,r)for r in rows(p)if re.search(r'em001_[24]$',r[0]) and read(p,r)[:4]==b'LMT\0'}
+ traits.behavior(code)
+ clips={int(r[0][-1]):read(p,r)for r in rows(p)if re.search(r'em001_[0-4]$',r[0]) and read(p,r)[:4]==b'LMT\0'}
  rom=out/'romfs/nativeNX'
  q=emit_quest(rom,257,12000257,'Pink Rathian','樱火龙',arena=True)
  path=rom/'loc/arc/quest/q12000257.arc'
@@ -124,7 +130,7 @@ def build(out, run):
  for n,k,v in member_list(path):
   if k==EXT:
    check(v[18:21]==bytes((3,0,9)),'rank')
-   v=v[:19]+bytes((5,))+v[20:]
+   v=traits.encounter(v[:19]+bytes((5,))+v[20:],original,code)
   records.append((n,k,v))
  write(path,arc(records))
  q=tower_recipe(rom,q,MOD)
@@ -137,10 +143,12 @@ def build(out, run):
  for n,k,v in member_list(GU/'arc/enemy/em001_00.arc'):
   if n.startswith('enemy\\em001\\') and '\\mod\\' in n:
    if v[:3]==b'MRL':v=v.replace(b'em001_00',b'em001_01')
+   if v[:3]==b'MOD':v=convert(models[n.endswith('_tail')],v,n.endswith('_tail'))
    if n.endswith('_BM'):v=texture(v)
    private(n,k,v,1 if n.endswith('_tail') else 3 if v[:3]==b'XFS' else 0 if v[:3]==b'MOD' else None)
-  elif v[:3]==b'LMT' and n.endswith('em001_00_2'):
-   private(n,k,rebuild(clips[2],v,2),6)
+  elif v[:3]==b'LMT' and re.search('em001_00_[0-3]$',n):
+   bank=int(n[-1])
+   private(n,k,rebuild(clips[bank],v,bank),4+bank)
   elif v[:3]==b'HTS' and n.endswith('em001_00_hitsize'):
    # 4G set 6 has shorter paired limb capsules and a forward-offset body.
    h=bytearray(v)
@@ -162,6 +170,11 @@ def build(out, run):
     j=16+32*i;row[28]=v[j+28]
     h[j:j+32]=row
    private(n,k,bytes(h),26)
+  elif v[:3]==b'DTP' and n.endswith('em001_00_dtbparts'):
+   traits.break_groups(v,emd)
+   data.append((n,k,v))
+  elif v[:3]==b'BDD' and n.endswith('em001_00_bodydata'):
+   private(n,k,traits.body(v,emd,etd),30)
   elif v[:3]==b'DTT':
    check(u(v,56)==4500 and v[142:145]==bytes((90,80,70)),'DTT')
    t=bytearray(v)
@@ -169,12 +182,19 @@ def build(out, run):
    t[60:142]=etd[160:242]
    t[142:222]=etd[244:324]
    t[318:350]=etd[436:468]
+   # The second range bank is indirectly addressed in MH4G.
+   check(u(etd,48)==508 and u(etd,508)==3684 and
+         t[374:390]==etd[3684:3700],'Secondary ranges')
+   check(u(etd,56)==528 and etd[528:584]==struct.pack('<hh13f',500,5400,1.2,1.28,1.,1.5,1.25,1.15,1.1,1.,1.5,3.,.5,2.,2.),'Pink anger')
    t[430:486]=etd[528:584]
    # ETD stores five rank pairs. Use the native DTT boundaries, skipping
    # ETD alignment and preserving unrelated GU-only fields and flags.
-   for dst,src,size in [(554,584,2),(900,636,2),(910,646,2),(950,686,10),(980,3988,6)]:
-    check(len(t)>=dst+size and len(etd)>=src+size,('DTT layout',dst))
-    t[dst:dst+size]=etd[src:src+size]
+   for dst,src,previous in [(554,584,'c012'),(980,3988,'380438040807')]:
+    before=bytes.fromhex(previous)
+    check(t[dst:dst+len(before)]==before,('DTT layout',dst))
+    t[dst:dst+len(before)]=etd[src:src+len(before)]
+   traits.stamina(t,etd)
+   traits.status(t,etd)
    private(n,k,bytes(t),33)
   elif v[:3]==b'EMC':private(n,k,commands(emc,v),37)
   else:data.append((n,k,v))
@@ -184,7 +204,7 @@ def build(out, run):
    if v[:3]==b'LMT':
     private(n,k,rebuild(clips[4],v,4),8)
    elif n.startswith('effect'):private(n,k,v,22)
- check(set(resources)=={0,1,3,6,8,22,26,28,33,37},resources)
+ check(set(resources)=={0,1,3,4,5,6,7,8,22,26,28,30,33,37},resources)
  write(rom/'arc/enemy/em001_01.arc',arc(data))
  species=dict(id=257,template=1,name='Pink Rathian',names=['リオレイア亜種','Pink Rathian',None,None,None,None,None,'櫻火龍','樱火龙'],resources=[dict(slot=k,path=v) for k,v in resources.items()])
  write(out/'content.json',encode(finish_hunt(rom,species,q)))

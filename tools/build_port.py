@@ -73,6 +73,7 @@ def build(args):
         subprocess.run([*registry, "render", "--out", table], check=True)
         os.environ["MH_PORT_ROOT"] = str(args.root)
         os.environ["MH_PORT_ROUTES"] = str(table)
+        os.environ["MH_PORT_CLANG"] = str(args.clang.resolve())
         sys.dont_write_bytecode = True
         sys.path[:0] = [str(TOOLS), str(source)]
         import recipe
@@ -99,7 +100,7 @@ native_android_aarch64 = lib{short}.so
                  "-Werror", source / "native.c"]
         subprocess.run([args.cc, *flags, "-o", mod / f"{short}.dll"], env=env, check=True)
         subprocess.run([args.clang, *flags, "--target=aarch64-linux-android29", "-fPIC", "-fvisibility=hidden",
-                        "-ldl", "-Wl,--no-undefined,-z,max-page-size=16384", "-o", mod / f"lib{short}.so"], check=True)
+                        "-ldl", "-lm", "-Wl,--no-undefined,-z,max-page-size=16384", "-o", mod / f"lib{short}.so"], check=True)
         for q in port["quests"]:
             if "template" in q:
                 donor = args.root / "04_assets/MHGU_romfs/romfs/nativeNX/loc/arc/quest" / f"q{q['template']:07}.arc"

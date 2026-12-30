@@ -21,7 +21,7 @@ def arguments():
     parser.add_argument("--cc", required=True, help="MinGW-w64 x86_64 GCC path or command")
     parser.add_argument("--ndk", type=Path, required=True, help="Android NDK root (r27c recommended)")
     parser.add_argument("--out", type=Path, required=True, help="New directory for the dual-platform runtime_mods tree")
-    parser.add_argument("--zip", type=Path, help="Also create one new Recomp ZIP, including --notes")
+    parser.add_argument("--zip", type=Path, help="Also create one new Relink ZIP, including --notes")
     parser.add_argument("--notes", type=Path, help="UTF-8 bilingual installation notes to include at the ZIP root")
     args = parser.parse_args()
     if bool(args.zip) != bool(args.notes):
@@ -83,7 +83,7 @@ def build(args):
             for name in FILES:
                 archive.write(args.out / MODULE / name, (MODULE / name).as_posix())
             archive.writestr(args.notes.name, (notes + "\n").encode("utf-8-sig"))
-        print("Recomp ZIP:", args.zip)
+        print("Relink ZIP:", args.zip)
 
 
 if __name__ == "__main__":

@@ -88,6 +88,45 @@ class Claims(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'hook'):
                 self.check()
 
+    def test_three_species_and_two_result_overrides(self):
+        self.data['three'] = port('three',203)
+        selector = dict(offset='0x684b4',mode='before',scope='species')
+        for p in self.data.values():
+            p['hooks']=[dict(selector)]
+        a,b = '0xb0a30','0x75338'
+        self.a['hooks'].append(dict(selector,offset=a,mode='exclusive'))
+        self.b['hooks'].append(dict(selector,offset=b,mode='exclusive'))
+        for order in (self.data,dict(reversed(self.data.items()))):
+            _,_,hooks = reg.validate(order)
+            self.assertEqual(set(hooks[0x684b4]),set(order))
+            for offset in (a,b):
+                other = deepcopy(order)
+                other['three']['hooks'].append(dict(selector,offset=offset))
+                with self.assertRaisesRegex(ValueError,offset):
+                    reg.validate(other)
+            # A new callback that can replace the shared roll must never
+            # silently displace the two remaining species.
+            other = deepcopy(order)
+            other['three']['hooks'][0]['mode']='exclusive'
+            with self.assertRaisesRegex(ValueError,'0x684b4'):
+                reg.validate(other)
+
+    def test_extended_patch(self):
+        first = dict(offset='0x3000',mode='exclusive',scope='species',size=8)
+        self.a['hooks']=[first]
+        self.b['hooks']=[dict(offset='0x3008',mode='before',scope='species')]
+        self.check()
+        self.b['hooks'][0]['offset']='0x3004'
+        for ordered in (self.data,dict(reversed(self.data.items()))):
+            with self.assertRaisesRegex(ValueError,'0x3004'):
+                reg.validate(ordered)
+        self.b['hooks']=[]
+        for change in (dict(offset='0x3bb314'),dict(size=6),dict(size=0),
+                       dict(mode='after'),dict(offset='0xfffffffc')):
+            self.a['hooks']=[dict(first,**change)]
+            with self.assertRaisesRegex(ValueError,'hook'):
+                self.check()
+
     def test_capacity(self):
         self.a['quests']=[dict(id=13000000+i,map=17,stars=1,order=i,rem=i) for i in range(256)]
         with self.assertRaisesRegex(ValueError,'256'):
@@ -152,7 +191,10 @@ class Claims(unittest.TestCase):
         qid=12000000+sid
         q=dict(quest_id=qid,category='hub',star=3,icons=[qid],required_species=sid)
         m=dict(id=sid,icon_texture=port['icon'])
-        rows=make_quest(qid,17,0,sid,1)
+        stage=port['quests'][0]['map']
+        if stage % 100 >= 28:
+            q['required_map'] = stage % 100
+        rows=make_quest(qid,stage,0,sid,1)
         for key,body in rows.items():
             name,typ=key
             if typ==mp.BOSS:
@@ -190,6 +232,54 @@ class Claims(unittest.TestCase):
             del self.b['runtime_module']
             with self.assertRaisesRegex(ValueError,'owned by two'):
                 check()
+
+    def test_retired_primary_still_provides_map(self):
+        self.a.update(maps=[78], paths=['arc/stage/m78d/a00.arc'])
+        self.b.update(runtime_module='one')
+        self.b['quests'][0]['map'] = 78
+        old = deepcopy(self.data)
+        self.a['state'] = 'retired'
+        table, claims, _ = reg.validate(self.data)
+        self.assertEqual(reg.validate(old)[1], claims)
+        self.assertNotIn('12000201', table)
+        self.assertIn('one\t12000202\t202\tmh.legacy\t3\t78', table)
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)/'one'
+            m,q,_ = self.stage(folder, self.b)
+            root = folder/'romfs/nativeNX'
+            # Keep map resources under the original runtime even without its own actor.
+            shared = root/self.a['paths'][0]
+            shared.parent.mkdir(parents=True)
+            shared.touch()
+            batch = dict(monsters=[m], maps=[dict(id=78)], quests=[q])
+            (folder/'content.json').write_text(json.dumps(batch))
+            reg.check_mods(Path(tmp), self.data)
+            shared.unlink()
+            with self.assertRaisesRegex(ValueError,'missing'):
+                reg.check_mods(Path(tmp), self.data)
+            shared.touch()
+            (root/'arc/enemy/em201_00.arc').touch()
+            with self.assertRaisesRegex(ValueError, 'owned by one'):
+                reg.check_mods(Path(tmp), self.data)
+        self.b['state'] = 'retired'
+        third = port('three',203)
+        third['quests'][0]['map'] = 78
+        with self.assertRaisesRegex(ValueError, 'missing provider'):
+            reg.validate({**self.data, 'three':third})
+
+    def test_retired_variant_excluded_from_package(self):
+        self.b.update(runtime_module='one', state='retired', ranks=[3],items=[3101])
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)/'one'
+            m,q,_ = self.stage(folder,self.a)
+            batch = dict(monsters=[m], quests=[q])
+            (folder/'content.json').write_text(json.dumps(batch))
+            reg.check_mods(Path(tmp), self.data)
+            for key, row in (('monsters',dict(id=202)), ('items',dict(id=3101)),
+                             ('rewards',dict(species=202,rank=3)), ('quests',dict(quest_id=12000202))):
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    (folder/'content.json').write_text(json.dumps({**batch, key:batch.get(key,[])+[row]}))
+                    reg.check_mods(Path(tmp), self.data)
 
     def test_mixed_arc(self):
         with tempfile.TemporaryDirectory() as tmp:

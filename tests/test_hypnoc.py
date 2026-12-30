@@ -1,11 +1,15 @@
 """Verify the Hypnocatrice table and shared Pub routes without local assets."""
 from pathlib import Path
+from copy import deepcopy
 import sys
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import registry
+sys.path.insert(0, str(ROOT / 'ports' / 'hypnoc-forest'))
+import pub
 
 OWNER = 'hypnoc-forest'
 FORMS = (
@@ -50,7 +54,33 @@ class Hypnocatrice(unittest.TestCase):
                 self.assertEqual(self.claims['quest', quest], module)
                 self.assertEqual(self.claims['icon', icon], module)
                 expected = f'{OWNER}\t{quest}\t{species}\tmh.legacy\t{stars}\t78'
-                self.assertEqual(routes.count(expected), 1)
+                self.assertEqual(routes.count(expected), int(record['state'] == 'active'))
+
+    def test_retire_any_subset_including_runtime_owner(self):
+        original = deepcopy(self.data)
+        for module, *_ in FORMS:
+            original[module]['state'] = 'active'
+        baseline, claims, _ = registry.validate(original)
+        for mask in range(8):
+            data = deepcopy(original)
+            removed = set()
+            for i, (module, _, _, quest, _, _) in enumerate(FORMS):
+                if not mask & (1 << i):
+                    data[module]['state'] = 'retired'
+                    removed.add(str(quest))
+            with self.subTest(active_mask=mask), patch.object(registry, 'load', return_value=data):
+                table, current, _ = registry.validate(data)
+                self.assertEqual(current, claims)
+                self.assertEqual(table.splitlines(), [line for line in baseline.splitlines()
+                                                       if line.split('\t')[1] not in removed])
+                self.assertEqual(pub.active_mask(data), mask)
+                if mask:
+                    self.assertEqual(pub.catalog()[1], table)
+                    self.assertEqual([b.species for b in pub.active_birds(data)],
+                                     [r[2] for i, r in enumerate(FORMS) if mask & (1 << i)])
+                else:
+                    with self.assertRaisesRegex(ValueError, 'All hunts retired'):
+                        pub.catalog()
 
     def test_only_one_map_provider(self):
         self.assertEqual(self.claims['custom-map', 78], OWNER)
