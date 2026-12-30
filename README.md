@@ -1,8 +1,8 @@
 # MHGUXX Monster Ports · 怪物移植与武器登记
 
-面向有权限的 MHRelink 组织成员。每只怪物一个目录、一名登记负责人。合并编号预留后再开始移植。独立的酒馆菜单从登记文件生成列表，使用上游 [MHGUXX-Relink](https://github.com/MHRelink/MHGUXX-Relink) 的 Runtime Mods 接口。
+这是 MHRelink 用于怪物移植与武器登记的公开仓库。每只怪物一个目录、一名登记负责人。合并编号预留后再开始移植。独立的酒馆菜单从登记文件生成列表，使用上游 [MHGUXX-Relink](https://github.com/MHRelink/MHGUXX-Relink) 的 Runtime Mods 接口。
 
-Private development workspace for authorized MHRelink members. Keep one directory and a named maintainer per monster. Merge a reservation before starting the port. The independent Pub menu reads a generated catalog and runs on upstream Relink.
+This is MHRelink's public repository for monster ports and weapon registration. Keep one directory and a named maintainer per monster. Merge a reservation before starting the port. The independent Pub menu reads a generated catalog and runs on upstream Relink.
 
 [登记与冲突处理 / Contributing](CONTRIBUTING.md) · [双端构建与换图 / Build and maps](BUILD.md) · [安装与卸载 / Installation](menu/INSTALL.txt) · [检查 / Checks](https://github.com/MHRelink/MHGUXX-Monster-Ports/actions/workflows/registry.yml)
 
