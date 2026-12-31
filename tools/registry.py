@@ -83,7 +83,8 @@ def validate(data, *, historical=False):
             if weapon:
                 fields(p, weapon_registry.FIELDS)
             else:
-                fields(p, FIELDS + (' runtime_module' if 'runtime_module' in p else ''))
+                fields(p, FIELDS + (' runtime_module' if 'runtime_module' in p else '')
+                       + (' retired_items' if 'retired_items' in p else ''))
             runtime = runtime_id(p)
             if 'runtime_module' in p:
                 parent = data.get(clean_name(runtime))
@@ -103,7 +104,9 @@ def validate(data, *, historical=False):
                 require(isinstance(p[name],list), f'expected list for {name}')
             for path in p['paths']:
                 take('path', pathkey(path))
-            for item in p['items']:
+            retired = p.get('retired_items', [])
+            require(isinstance(retired, list), 'expected list for retired_items')
+            for item in p['items'] + retired:
                 take('item',integer(item,2991,65534))
             for hook in p['hooks']:
                 fields(hook, 'offset mode scope' + (' size' if 'size' in hook else ''))
@@ -203,6 +206,8 @@ def check_base(ref, data, claims):
         require(mid in data and is_weapon(data[mid]) == is_weapon(p), f'{mid}: missing or changed module')
         if is_weapon(p):
             continue
+        require(set(p.get('retired_items', [])) <= set(data[mid].get('retired_items', [])),
+                f'{mid}: cannot reactivate retired items')
         require(data[mid]['species']==p['species'],f'{mid}: species changed')
         if p['state'] in ('active', 'retired'):
             require(runtime_id(data[mid]) == runtime_id(p), f"{mid}: {p['state']} runtime_module changed")

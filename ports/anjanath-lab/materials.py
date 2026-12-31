@@ -5,7 +5,8 @@ and its linked item records. The encounter is MR even on the GU test counter.
 """
 import struct
 
-BASE=3180
+LEGACY_BASE=3180
+BASE=3510
 SHARD,FUR,NOSE,FANG,GEM,MANTLE,LASH,SAC=range(BASE,BASE+8)
 TEAR=2129  # stock GU Large Wyvern Tear
 CATALOG=[

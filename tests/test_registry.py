@@ -48,6 +48,15 @@ class Claims(unittest.TestCase):
                 self.check()
             self.b['species']=202
 
+    def test_historical_items_remain_reserved(self):
+        self.a.update(items=[3510], retired_items=[3180])
+        self.assertEqual(reg.validate(self.data)[1][('item',3180)], 'one')
+        for record in (self.a, self.b):
+            record['items'].append(3180)
+            with self.assertRaisesRegex(ValueError, 'already claimed'):
+                self.check()
+            record['items'].pop()
+
     def test_unique(self):
         self.a.update(paths=['FX/Test.bin'],items=[3100])
         cases=[dict(species=201),dict(species=1),dict(paths=['fx/test.BIN']),dict(items=[3100]),

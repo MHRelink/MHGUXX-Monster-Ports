@@ -11,6 +11,10 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from modern.project import ANJA, LUNA, project
+PORT = ROOT/'ports'/'anjanath-lab'
+with patch.object(sys, 'path', [str(PORT), *sys.path]):
+    import materials
+    import migrate_materials
 from modern.bridge import ice_inputs
 from modern.bridge.ice_inputs import REQUIRED, missing_inputs
 
@@ -79,15 +83,22 @@ class ModernPorts(unittest.TestCase):
             self.assertEqual(missing_inputs(source, None), [source/key for key in secondary])
             self.assertEqual(missing_inputs(source, shared), [])
 
-    def anjanath_inputs(self, folder, path):
+    def anjanath_inputs(self, folder, path, prior=False):
         for name, hits in (('content.json', 199), ('actions.json', 26)):
             moves = [dict(hits=[0]*hits)] + [dict() for _ in range(173)]
             controller = dict(moves=moves, attack_rows=49)
             actor = dict(id=180, controller=controller, icon_texture=dict(code=12000100, path=path))
             quest = dict(quest_id=12000100, category='hub', star=3, group=[0,0,0],
                          unlock={'kind':'always'}, required_species=180, icons=[12000100])
-            data = dict(monsters=[actor], quests=[quest], items=[dict(id=i) for i in range(3180,3188)])
-            (folder/name).write_text(json.dumps(data))
+            controller['rewards'] = materials.bonuses()
+            data = dict(monsters=[actor], quests=[quest], items=materials.items())
+            if prior:
+                for row in data['items']:
+                    row['id'] = row['sort_id'] = migrate_materials.legacy(row['id'])
+                for group in controller['rewards']:
+                    for row in group['items']:
+                        row[2] = migrate_materials.legacy(row[2])
+            (folder/name).write_text(json.dumps(data, ensure_ascii=False), encoding="utf8")
         return data, quest
 
     def test_anjanath_both_manifests_must_describe_the_same_hunt(self):
@@ -103,6 +114,49 @@ class ModernPorts(unittest.TestCase):
                     (folder/'actions.json').write_text(json.dumps(wrong))
                     verify(folder)
 
+    def test_material_ids_and_rewards(self):
+        import struct
+        ids = set(range(3510, 3518))
+        self.assertEqual({row['id'] for row in materials.items()}, ids)
+        self.assertEqual(set(json.loads((PORT/'port.json').read_bytes())['items']), ids)
+        for table, start in ((materials.carve(), 28), (materials.reward(), 24)):
+            values = [struct.unpack_from('<H', table, i)[0] for i in range(start, len(table)-1, 4)]
+            self.assertTrue(set(values) <= ids | {0, 2129})
+            self.assertTrue(ids.intersection(values))
+            self.assertEqual(2129 in values, start == 28)
+        with TemporaryDirectory() as tmp:
+            batch, _ = self.anjanath_inputs(Path(tmp), ice_inputs.PORTRAIT['path'], prior=True)
+            batch['monsters'][0]['controller']['rewards'][0]['items'][0][2] = 1234
+            with self.assertRaises(ValueError):
+                migrate_materials.upgrade(batch)
+
+    def test_carves_rebuilt_from_prepared_input(self):
+        import struct
+        import zlib
+        from arc_tool import HEADER, RECORD, read_entries, unpack_one
+        prior = bytearray(materials.carve())
+        for pos in range(28, len(prior)-1, 4):
+            ident, = struct.unpack_from('<H', prior, pos)
+            if 3510 <= ident <= 3517:
+                struct.pack_into('<H', prior, pos, ident - 330)
+        packed = zlib.compress(prior)
+        index = HEADER.pack(b'ARC\0', 17, 5, 0)
+        start = HEADER.size + 5 * RECORD.size
+        for i in range(5):
+            name = fr'enemy\hagi\hagi_s{i}_em180_00'.encode()
+            index += RECORD.pack(name, 0x33a84e14, len(packed), 0x40000000 | len(prior),
+                                 start + i * len(packed))
+        with TemporaryDirectory() as tmp:
+            src, dest = Path(tmp)/'old.arc', Path(tmp)/'new.arc'
+            src.write_bytes(index + packed * 5)
+            dest.write_bytes(migrate_materials.rebuild_carves(src))
+            data, _, rows = read_entries(dest)
+            self.assertEqual(len(rows), 5)
+            for row in rows:
+                self.assertEqual(unpack_one(data, row)[0], materials.carve())
+            with self.assertRaisesRegex(ValueError, 'v1.1'):
+                migrate_materials.rebuild_carves(dest)
+
     def test_prepared_portraits_are_rebuilt_with_exact_case(self):
         port = ROOT/'ports'/ANJA
         with patch.dict(sys.modules, ice_inputs=ice_inputs):
@@ -111,7 +165,7 @@ class ModernPorts(unittest.TestCase):
             with self.subTest(prefix=prefix), TemporaryDirectory() as tmp:
                 work = Path(tmp).resolve()
                 path = prefix + r'\icon\anjanath_mr'
-                _, quest = self.anjanath_inputs(work, path)
+                _, quest = self.anjanath_inputs(work, path, prior=True)
                 if prefix == 'gui':
                     with self.assertRaisesRegex(ValueError, 'content.json'):
                         verify(work)
@@ -124,14 +178,15 @@ class ModernPorts(unittest.TestCase):
                                 hub=SimpleNamespace(verify_pair=verify),
                                 sources=SimpleNamespace(MOD_ID=ANJA, check=None, write=Path.write_bytes),
                                 challenge=SimpleNamespace(build=lambda rom: dict(quest))):
-                    build = runpy.run_path(str(port/'reuse.py'))['build']
+                    with patch.object(migrate_materials, 'rebuild_carves', return_value=b'new'):
+                        build = runpy.run_path(str(port/'reuse.py'))['build']
                     build(work/'stage', work, work)
                 output = work/'stage/delivery/runtime_mods'/ANJA
                 self.assertTrue(verify(output))
                 self.assertEqual([p.relative_to(output).as_posix() for p in output.rglob('*.tex')],
                                  ['romfs/nativeNX/GUI/icon/anjanath_mr.tex'])
                 for name in ('content.json', 'actions.json'):
-                    original = json.loads((work/name).read_text())
+                    original = json.loads((work/name).read_bytes())
                     self.assertEqual(original['monsters'][0]['icon_texture']['path'], path)
 
 
