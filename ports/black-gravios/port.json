@@ -5,12 +5,14 @@
   "maintainer": "Akumi-xu",
   "state": "reserved",
   "paths": [],
-  "hooks": [],
+  "hooks": [
+    {"offset": "0xd2e0b4", "mode": "before", "scope": "species"}
+  ],
   "era": "legacy",
   "species": 261,
   "items": [],
   "maps": [],
-  "ranks": [],
+  "ranks": [2, 4],
   "icon": {
     "code": 12000261,
     "path": "GUI/icon/mh4g_black_gravios"
