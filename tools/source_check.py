@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-EXACT = {'.gitignore', '.gitattributes', '.github/workflows/registry.yml', '.githooks/pre-commit',
+EXACT = {'LICENSE', '.gitignore', '.gitattributes', '.github/workflows/registry.yml', '.githooks/pre-commit',
          'menu/INSTALL.txt', 'menu/mod.ini', 'requirements.txt',
          'ports/stygian-zinogre/arm_clock.s', 'ports/stygian-zinogre/charge.s',
          'ports/stygian-zinogre/turn.s', 'tools/modern/requirements.txt',
