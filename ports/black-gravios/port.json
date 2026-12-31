@@ -1,0 +1,27 @@
+{
+  "module": "black-gravios",
+  "name": "黑铠龙 / Black Gravios",
+  "source": "MH4G",
+  "maintainer": "Akumi-xu",
+  "state": "reserved",
+  "paths": [],
+  "hooks": [],
+  "era": "legacy",
+  "species": 261,
+  "items": [],
+  "maps": [],
+  "ranks": [],
+  "icon": {
+    "code": 12000261,
+    "path": "GUI/icon/mh4g_black_gravios"
+  },
+  "quests": [
+    {
+      "id": 12000261,
+      "map": 17,
+      "stars": 3,
+      "rem": 91261,
+      "order": 12000261
+    }
+  ]
+}
