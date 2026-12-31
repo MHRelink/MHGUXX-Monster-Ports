@@ -1,0 +1,28 @@
+{
+  "module": "namielle-tempered",
+  "runtime_module": "namielle-tower",
+  "name": "历战溟波龙 / Tempered Namielle",
+  "source": "Iceborne",
+  "maintainer": "whitenight-1",
+  "state": "reserved",
+  "era": "modern",
+  "species": 184,
+  "icon": {
+    "code": 12000127,
+    "path": "GUI/icon/namielle_t"
+  },
+  "quests": [
+    {
+      "id": 12000127,
+      "map": 17,
+      "stars": 4,
+      "rem": 91184,
+      "order": 32
+    }
+  ],
+  "items": [],
+  "maps": [],
+  "ranks": [],
+  "paths": [],
+  "hooks": []
+}
