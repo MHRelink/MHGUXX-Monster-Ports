@@ -5,6 +5,7 @@ import shutil
 import sys
 
 import challenge
+from migrate_materials import rebuild_carves, upgrade
 from hub import verify_pair
 from ice_inputs import GENERATED, PORTRAIT, PREPARED, prepared_input
 from pub_quests import encode
@@ -26,11 +27,19 @@ def build(run, prepared, generated):
     for name in GENERATED:
         copy_local(generated / name, run / 'gen', name)
     for name in PREPARED:
-        copy_local(prepared_input(prepared, name), mod, name)
+        src = prepared_input(prepared, name)
+        if name.endswith('/em180_00.arc'):
+            if not src.is_file() or src.resolve() != src:
+                raise ValueError(f'Missing or redirected input: {src}')
+            (mod / name).parent.mkdir(parents=True, exist_ok=True)
+            write(mod / name, rebuild_carves(src))
+        else:
+            copy_local(src, mod, name)
     quest = challenge.build(mod / 'romfs/nativeNX')
     quest['icons'] = [quest['quest_id']]
     for name in ('content.json', 'actions.json'):
         batch = json.loads((prepared / name).read_bytes())
+        upgrade(batch)
         batch['monsters'][0]['icon_texture'] = PORTRAIT
         batch['quests'] = [quest]
         write(mod / name, encode(batch))

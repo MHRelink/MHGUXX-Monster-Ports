@@ -1,13 +1,14 @@
-"""Final checks shared by the full v1.1 build and the local controller rebuild."""
+"""Final checks shared by the full v1.2 build and the local controller rebuild."""
 import json
 import sys
 
+import materials
 from ice_inputs import MOD_ID, PORTRAIT, QUEST, SPECIES
 
 INI = f'''[mod]
 id = {MOD_ID}
 name = Anjanath - Iceborne
-version = 1.1.0
+version = 1.2.0
 api = 1
 game = 1.4.0
 kind = native
@@ -34,11 +35,14 @@ def verify_pair(folder, *, prepared=False):
         if (batch['quests'] != [expected] or monster['id'] != SPECIES or
                 monster['icon_texture'] not in portraits):
             raise ValueError(f'{file}: unexpected Hub registration')
-        if (sorted(row['id'] for row in batch['items']) != list(range(3180, 3188))
+        base = materials.LEGACY_BASE if prepared else materials.BASE
+        if (sorted(row['id'] for row in batch['items']) != list(range(base, base + 8))
                 or (items is not None and batch['items'] != items)):
             raise ValueError(f'{file}: unexpected item declarations')
         items = batch['items']
         ctl = monster['controller']
+        if not prepared and (items != materials.items() or ctl.get('rewards') != materials.bonuses()):
+            raise ValueError(f'{file}: stale materials or rewards')
         if (len(ctl['moves']) != 174 or ctl['attack_rows'] != 49 or ctl.get('trace')
                 or sum(len(m.get('hits', [])) for m in ctl['moves']) != hits):
             raise ValueError(f'{file}: expected the em100 v0.9 combat layout')
@@ -50,4 +54,4 @@ if __name__ == '__main__':
     dest = check(sys.argv[1]) / 'delivery/runtime_mods' / MOD_ID
     verify_pair(dest)
     (dest / 'mod.ini').write_text(INI, encoding='utf8', newline='\n')
-    print('Anjanath v1.1 Hub and fallback match', QUEST, SPECIES)
+    print('Anjanath v1.2 Hub and fallback match', QUEST, SPECIES)

@@ -1,8 +1,12 @@
-# 冰原蛮颚龙 / Iceborne Anjanath · v1.1-Relink
+# 冰原蛮颚龙 / Iceborne Anjanath · v1.2-Relink (候选 / Candidate)
 
-物种 180，任务和图标 12000100，素材 3180–3187。默认塔之秘境，单装从集会酒馆下位 ★★★ 接取，启用合集后从新时代怪物 ★★★ 接取。v1.1 是酒馆适配版本。日志中的 `Anja v0.9` 指战斗控制器版本。
+物种 180，任务和图标 12000100，素材 3510–3517。默认塔之秘境，单装从集会酒馆下位 ★★★ 接取，启用合集后从新时代怪物 ★★★ 接取。v1.1 是酒馆适配版本。日志中的 `Anja v0.9` 指战斗控制器版本。
 
-Species 180, quest and icon 12000100, items 3180–3187. The default hunt uses Forlorn Arena. Pick Low Rank ★★★ at the Pub, or New Era Monsters ★★★ with Hunt Collections. The Hub release is v1.1. The `Anja v0.9` log identifies the battle controller.
+Species 180, quest and icon 12000100, items 3510–3517. The default hunt uses Forlorn Arena. Pick Low Rank ★★★ at the Pub, or New Era Monsters ★★★ with Hunt Collections. The Hub release is v1.1. The `Anja v0.9` log identifies the battle controller.
+
+**升级限制**　只用新测试角色。旧编号 3180–3187 在怪物项目中保留，不再生成。未迁移旧存档，旧素材可能被其他模块解释为不同道具。不要使用旧版道具补丁，也不要与要求原版道具表的 gu-levels 0.9.21 原包同开。回退须恢复同一版本的模块与配套存档。完整构建与原版 v1.1 素材重建均使用新编号，包括双清单、捕获、破坏、五张剥取表和主报酬。
+
+**Upgrade limits**　Use a fresh test character. IDs 3180–3187 remain reserved in Monster-Ports. Old saves are not migrated and other modules may interpret old materials differently. Do not combine this build with the old item overlay or stock-table gu-levels 0.9.21. Restore matching modules and saves together for rollback. Both source and original v1.1 input builds update both manifests, capture and break rewards, five carve tables and quest rewards.
 
 ## 从源素材构建 / Build from source assets
 
