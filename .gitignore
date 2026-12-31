@@ -13,6 +13,7 @@
 !tools/modern/writer/src/main.rs
 !tools/modern/requirements.txt
 !*.md
+!LICENSE
 !ports/*/port.json
 !weapons/*/weapon.json
 !weapons/*/content.json

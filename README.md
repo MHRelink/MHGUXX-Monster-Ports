@@ -67,3 +67,9 @@ Use MHGU 1.4.0 with [Relink 1.0-preview](https://github.com/MHRelink/MHGUXX-Reli
 - 早前 Windows 实测覆盖两组任务、受控结算回城，以及密林 2 区樱火龙与冰狼龙交战和大轰龙抛掷。未用本次构建逐只通关。三种眠鸟 v0.3.0 仍待双端游戏内实测。Android 仅编译。联机、任意地图及跨区 AI 未验证。
 - Built Windows x64 and Android ARM64 libraries for the six original ports and the Pub. In an isolated Windows launch all seven modules loaded, all six monsters registered and the game shut down normally. The four MH4G ports and Lunagaron were rebuilt using local source inputs. Anjanath used prepared assets and generated combat tables. Its [full conversion](ports/anjanath-lab) still needs two shared textures and an audio routing bank.
 - Earlier Windows tests covered both groups, assisted clears and return, Pink Rathian and Lunagaron combat in Jungle area 2, and a Molten Tigrex throw there. The current builds have not been played through individually. The Hypnocatrice trio v0.3.0 still awaits in-game testing. Android is compile-only. Multiplayer, arbitrary stages and cross-area AI are untested.
+
+## 许可 / License
+
+根目录的登记表、检查/构建工具、酒馆菜单与本 README 以**木兰宽松许可证，第 2 版**发布（MulanPSL-2.0，全文见 [LICENSE](LICENSE)）。`ports/`、`weapons/` 等各移植或武器目录保留原有署名与各自的许可声明，不因根目录许可证而改变。
+
+The registry, check/build tools, Pub menu and this README at the repository root are licensed under the **Mulan Permissive Software License, Version 2** (MulanPSL-2.0, see [LICENSE](LICENSE)). Each port or weapon directory under `ports/` and `weapons/` keeps its own credits and license.
