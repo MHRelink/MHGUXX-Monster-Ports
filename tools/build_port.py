@@ -96,8 +96,10 @@ native = {short}.dll
 native_windows_x86_64 = {short}.dll
 native_android_aarch64 = lib{short}.so
 """, encoding="utf-8", newline="\n")
+        from xianjue import compile_fx
+        extra = compile_fx(args.root, source, run, mod)
         flags = ["-std=c11", "-O2", "-shared", "-s", "-I", run, "-I", args.sdk, "-Wall", "-Wextra",
-                 "-Werror", source / "native.c"]
+                 "-Werror", source / "native.c", *extra]
         subprocess.run([args.cc, *flags, "-o", mod / f"{short}.dll"], env=env, check=True)
         subprocess.run([args.clang, *flags, "--target=aarch64-linux-android29", "-fPIC", "-fvisibility=hidden",
                         "-ldl", "-lm", "-Wl,--no-undefined,-z,max-page-size=16384", "-o", mod / f"lib{short}.so"], check=True)

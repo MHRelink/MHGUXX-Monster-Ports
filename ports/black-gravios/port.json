@@ -3,7 +3,7 @@
   "name": "黑铠龙 / Black Gravios",
   "source": "MH4G",
   "maintainer": "Akumi-xu",
-  "state": "reserved",
+  "state": "active",
   "paths": [],
   "hooks": [
     {"offset":"0xd2e0b4","mode":"before","scope":"species"},
