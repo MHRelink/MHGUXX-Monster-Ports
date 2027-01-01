@@ -3,7 +3,7 @@
 - 变更类型与涉及模块（已有模块修复、新增预留、共享工具或文档） / Change type and affected modules
 - 原作者、授权依据、保留的署名与许可（涉及他人源码时） / Original authors, permission, credits and licenses for cross-author changes
 - 与负责人协调的重叠改动、关联 PR 及回退方法 / Overlapping work, related PRs and rollback
-- 合并前同步 main，通过 ports 与 compatibility，解决讨论并取得另一位有写权限成员的批准。 / Update from main, pass both checks, resolve threads and obtain approval from another writer.
+- 合并前同步 `main`，通过 `ports` 和 `compatibility`，解决所有评审讨论。无需其他成员批准。 / Update from `main`, pass `ports` and `compatibility`, and resolve all review threads. Approval from another member is optional.
 
 ## 怪物或武器与负责人（如适用） / Monster or weapon and maintainer (if applicable)
 

@@ -10,9 +10,9 @@ This is MHRelink's public repository for monster ports and weapon registration. 
 
 [Weapon registration and builds](weapons/README.md) cover equipment for GU classes, independent weapon types and styles. Import a local manifest to submit just its claims. [Retire one monster](CONTRIBUTING.md#retirement) in a shared runtime while keeping its IDs and the other hunts intact.
 
-所有变更通过 PR 合入 `main`，管理员同样适用。合并前须同步最新主分支，通过 `ports` 和 `compatibility`，解决评审讨论，并获得至少一位其他有写权限成员的批准。提交新改动后需重新审批。
+所有成员（含管理员）均通过 PR 合入 `main`。合并前须同步最新 `main`，通过 `ports` 和 `compatibility` 两项检查，并解决所有评审讨论。无需其他成员批准。
 
-Everyone, including administrators, uses a PR for `main`. Update the branch, pass `ports` and `compatibility`, resolve review threads and obtain approval from another writer. New changes dismiss prior approvals.
+Everyone, including administrators, must use a PR to merge into `main`. Update the branch from `main`, pass both `ports` and `compatibility`, and resolve all review threads before merging. Approval from another member is optional.
 
 ## 跨仓库检查 / Cross-repository checks
 
