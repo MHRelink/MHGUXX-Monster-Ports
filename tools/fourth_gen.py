@@ -116,13 +116,14 @@ def bonuses(species):
     for rank, table in reward_tables().items():
         start, = (i for i in range(8, len(table), 462)
                   if struct.unpack_from('<H', table, i)[0] == species & 255)
+        expected = CONDITIONS.get(rank, []) if isinstance(CONDITIONS, dict) else CONDITIONS
         groups = []
         pos = start + 38
         for i in range(start + 2, start + 38, 2):
             condition, count = table[i:i+2]
             if not count and not condition:
                 continue
-            if condition not in (10, 20, 30, 40) or count == 0 or pos + (count+1)*4 > start+462:
+            if condition not in (10, 20, 30, 40, 50) or count == 0 or pos + (count+1)*4 > start+462:
                 raise ValueError('Unexpected retail capture or part-break group')
             entries = []
             for j in range(count):
@@ -135,9 +136,10 @@ def bonuses(species):
                 raise ValueError('Invalid retail bonus weights')
             pos += 4
             groups.append(dict(condition=condition, entries=entries))
-        if [g['condition'] for g in groups] != CONDITIONS:
+        if [g['condition'] for g in groups] != expected:
             raise ValueError('Missing capture or part-break group')
-        result.append(dict(species=species, rank=rank, groups=groups))
+        if groups:
+            result.append(dict(species=species, rank=rank, groups=groups))
     return result
 
 

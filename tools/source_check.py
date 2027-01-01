@@ -6,7 +6,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 EXACT = {'LICENSE', '.gitignore', '.gitattributes', '.github/workflows/registry.yml', '.githooks/pre-commit',
-         'menu/INSTALL.txt', 'menu/mod.ini', 'requirements.txt',
+         'ports/black-gravios/xianjue.json', 'menu/INSTALL.txt', 'menu/mod.ini', 'requirements.txt',
          'ports/stygian-zinogre/arm_clock.s', 'ports/stygian-zinogre/charge.s',
          'ports/stygian-zinogre/turn.s', 'tools/modern/requirements.txt',
          'tools/modern/writer/Cargo.toml', 'tools/modern/writer/Cargo.lock',

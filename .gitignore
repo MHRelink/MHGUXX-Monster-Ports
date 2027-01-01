@@ -15,6 +15,7 @@
 !*.md
 !LICENSE
 !ports/*/port.json
+!ports/black-gravios/xianjue.json
 !weapons/*/weapon.json
 !weapons/*/content.json
 !menu/mod.ini
