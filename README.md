@@ -27,7 +27,7 @@ The [compatibility registry](https://github.com/MHRelink/MHGUXX-Mod-Compatibilit
 
 | 分组 / Group | 模块 / Module | 物种 / Species | 任务 / Quest | 仓库内容 / Included |
 | --- | --- | ---: | ---: | --- |
-| 新 / New | [蛮颚龙 Anjanath](ports/anjanath-lab) | 180 | 12000100 | v1.1-Relink · [源码 / Source](ports/anjanath-lab) |
+| 新 / New | [蛮颚龙 Anjanath](ports/anjanath-lab) | 180 | 12000100 | 正式版 / Release v1.1-Relink · [候选源码 / Candidate v1.2-Relink](ports/anjanath-lab) |
 | 新 / New | [冰狼龙 Lunagaron](ports/sunbreak-lunagaron) | 181 | 12000133 | v0.7-Relink · [源码 / Source](ports/sunbreak-lunagaron) |
 | 旧 / Old | [狱狼龙 Stygian Zinogre](ports/stygian-zinogre) | 313 | 12000313 | v0.8-Relink · [源码 / Source](ports/stygian-zinogre) |
 | 旧 / Old | [大轰龙 Molten Tigrex](ports/molten-tigrex) | 544 | 12000544 | v0.4-Relink · [源码 / Source](ports/molten-tigrex) |
@@ -38,6 +38,12 @@ The [compatibility registry](https://github.com/MHRelink/MHGUXX-Mod-Compatibilit
 | 旧 / Old | [苍白眠鸟 Silver Hypnocatrice](ports/mhfz-em082) | 686 | 11974003 | 登记和[共享源码](ports/hypnoc-forest) / Registry + shared source |
 | 旧 / Old | [司银龙 Harudomerugu](ports/mhfz-em140) | 330 | 11914001 | 登记和源码 / Registry + source |
 | 旧 / Old | [辿异种司银龙 Zenith Harudomerugu](ports/mhfz-em140-zenith) | 586 | 11914002 | 登记和[共享源码](ports/mhfz-em140) / Registry + shared source |
+
+**蛮颚龙候选版** 使用素材编号 3510–3517，旧编号 3180–3187 保留。仅用新测试角色，旧存档不会自动迁移。构建前请阅读[升级限制与回退说明](ports/anjanath-lab)。
+
+**Anjanath candidate** uses item IDs 3510–3517 and reserves the old range 3180–3187. Use a fresh test character. Existing saves are not migrated. Read the [upgrade and rollback notes](ports/anjanath-lab) before building.
+
+**预留中 / Reserved**　[溟波龙 / Namielle](ports/namielle-tower/port.json)（182 · 12000125）、[历战溟波龙 / Tempered Namielle](ports/namielle-tempered/port.json)（184 · 12000127）和[历战王溟波龙 / Arch-tempered Namielle](ports/namielle-at/port.json)（183 · 12000126）共用 `namielle-tower`，暂未加入酒馆。All three registrations share `namielle-tower` and are excluded from the Pub menu.
 
 **司银龙 0.6.1**：启用 `mhfz-em140` 和本分支的 `hunt-collections`，从旧时代怪物进入 ★「雪山流银」或 ★★★★「圣域的银刃」。两项均为 G 级。Windows 已测柜台接取、出发和辿异任务失败后回城，尚未完成自然讨伐。见[构建与验证范围](ports/mhfz-em140)。
 
