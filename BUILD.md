@@ -82,7 +82,7 @@ python -B -X utf8 tools/build_modern.py anjanath-lab @native @common --iceborne 
 ~~~
 
 - [曙光冰狼龙 v0.7 / Sunbreak Lunagaron](ports/sunbreak-lunagaron) 从 Switch 的普通种源数据构建。Builds from the normal variant in a local Switch dump.
-- [冰原蛮颚龙 v1.1 / Iceborne Anjanath](ports/anjanath-lab) 从 PC 已解出的合并目录构建。已有配套素材和生成表时，可用该页第二条命令重编控制器和任务。Uses a merged and decoded PC asset tree. The alternate build reuses prepared local inputs to rebuild both libraries and the quest.
+- [冰原蛮颚龙 / Iceborne Anjanath v1.2-Relink](ports/anjanath-lab) 为候选版。可从 PC 已解出的合并目录构建，或按模块说明复用未经修改的 v1.1 素材和生成表。两种方式都生成新编号 3510–3517，均不迁移存档。仅用新测试角色。The candidate builds from a merged, decoded PC tree or unmodified v1.1 inputs. Both paths generate item IDs 3510–3517. Neither migrates saves. Use a fresh test character.
 
 ## 联合检查 / Staging
 
