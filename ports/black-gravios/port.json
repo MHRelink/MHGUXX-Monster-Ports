@@ -6,7 +6,9 @@
   "state": "reserved",
   "paths": [],
   "hooks": [
-    {"offset": "0xd2e0b4", "mode": "before", "scope": "species"}
+    {"offset":"0xd2e0b4","mode":"before","scope":"species"},
+    {"offset":"0xd34508","mode":"before","scope":"species"},
+    {"offset":"0xb8909c","mode":"after","scope":"global"}
   ],
   "era": "legacy",
   "species": 261,
