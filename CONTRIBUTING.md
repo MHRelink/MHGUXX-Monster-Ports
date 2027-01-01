@@ -6,13 +6,13 @@
 
 `maintainer` 负责协调同一模块的工作，其他成员也可提交修复和功能。先查看进行中的 PR，协调重叠改动。沿用模块 ID、负责人、物种、任务、资源和共享运行关系。维护已有模块无需重新占号。新增占用先预留，负责人交接在 PR 中单独说明。共享工具和菜单改动请列出受影响模块，单独评审。
 
-所有成员（含管理员）通过 PR 合入 `main`。分支须跟上最新主分支，`ports` 与 `compatibility` 均须通过。解决全部评审讨论，至少一位其他有写权限的成员批准后方可合并。新改动会使旧批准失效。禁止强推或删除主分支。
+所有成员（含管理员）均通过 PR 合入 `main`。合并前须同步最新 `main`，通过 `ports` 和 `compatibility` 两项检查，并解决所有评审讨论。无需其他成员批准。禁止强推或删除主分支。
 
 Writers can branch from current `main` and work on code that other authors have authorized for shared maintenance. This includes monster behavior, motion, sound and effects code, equipment, maps, weapons, the Pub menu and build tools. Read-only members and external contributors can submit PRs from forks. Preserve attribution, licenses and provenance. Confirm unclear permissions with the author before editing.
 
 The `maintainer` coordinates overlapping work. Other contributors may submit fixes and features. Check open PRs first. Keep the existing module ID, maintainer, species, quests, resource claims and shared runtime bindings. Reserve only new claims. Explain maintainer transfers explicitly. List affected modules and review shared tools or menu changes separately.
 
-Everyone, including administrators, must submit a PR against `main`. Keep the branch current, pass `ports` and `compatibility`, resolve all review threads and obtain approval from at least one other writer. New changes dismiss stale approvals. Force pushes and deletion of `main` are disabled.
+Everyone, including administrators, must use a PR to merge into `main`. Update the branch from `main`, pass both `ports` and `compatibility`, and resolve all review threads before merging. Approval from another member is optional. Force pushes and deletion of `main` are disabled.
 
 ## 新增移植先预留 / Reserve new ports first
 
