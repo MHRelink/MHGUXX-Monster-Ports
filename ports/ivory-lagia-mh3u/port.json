@@ -1,0 +1,29 @@
+{
+  "module": "ivory-lagia-mh3u",
+  "name": "白海龙 / Ivory Lagiacrus",
+  "source": "MH3U HD",
+  "maintainer": "yunsanga196-sudo",
+  "state": "reserved",
+  "paths": [
+    "enemy/em246_00/main.emc"
+  ],
+  "hooks": [],
+  "era": "legacy",
+  "species": 246,
+  "items": [],
+  "maps": [],
+  "ranks": [],
+  "icon": {
+    "code": 246,
+    "path": "GUI/icon/ivory_lagia_mh3u"
+  },
+  "quests": [
+    {
+      "id": 24611401,
+      "map": 15,
+      "stars": 4,
+      "rem": 92460,
+      "order": 24611401
+    }
+  ]
+}
