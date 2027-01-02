@@ -1,5 +1,9 @@
 # 团队共同维护 / Shared maintenance
 
+接到预留、接入、更新或上传源码请求，先读 [AI 登记指南](AI-REGISTRATION.md)。用 `python -B tools/registry.py plan MODULE --json` 区分登记 ID 与运行 ID，有兼容库副本时加 `--compat PATH`。新怪物和武器分别用 `reserve` 和 `reserve-weapon` 加 `--dry-run` 预览。首个 PR 只提交该模块的预留 JSON，合入后再提交实现。字段 `source` 填来源作品，外链写在模块说明中。分别核实公开、团队修改和推送权限。逐文件审核并暂存后运行 `python -B tools/source_check.py --preview`。按 [PR 模板](.github/pull_request_template.md) 回报状态、源码位置、验证和缺口，默认交给维护者合并。
+
+For reservations, activation, updates or source sharing, follow the [AI guide](AI-REGISTRATION.md). Run `python -B tools/registry.py plan MODULE --json` with the registration ID. Add `--compat PATH` for a local compatibility checkout. Preview new claims with `--dry-run`. The first PR contains only the new reservation JSON. Submit implementation after merge. Keep the source game in `source` and approved pointers in the module README. Verify disclosure, edit and push permissions. Stage reviewed files individually and run `python -B tools/source_check.py --preview`. Report evidence and gaps using the PR template. Leave merging to maintainers by default.
+
 先读 [协作与占号](CONTRIBUTING.md) 和 [构建说明](BUILD.md)。在仓库根目录执行命令。
 
 1. 从最新 `main` 新建分支，核对登记和进行中的 PR。有写权限的成员可修改他人已授权共享的源码。保留署名、许可、负责人、编号和资源归属。协调重叠改动，保护其他成员未合并的工作。

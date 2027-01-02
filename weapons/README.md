@@ -4,6 +4,12 @@
 
 Use one `weapons/<module>/weapon.json` per Runtime Mod. A module can provide multiple weapons. Branch from current `main` and [reserve first](../CONTRIBUTING.md). Replace the example login, module and IDs. These examples do not allocate any IDs.
 
+[让 AI 协助 / AI workflow](../AI-REGISTRATION.md#prompt) · [登记后的源码和清单 / Source handoff](../AI-REGISTRATION.md#source)
+
+先用 `python -B tools/registry.py plan example-blade --json` 查重。以下每条 `reserve-weapon` 都可加 `--dry-run` 预览含目标路径的 JSON，不创建文件。首个 PR 只交 `weapon.json`，合入后再提交实现。
+
+Check the ID with `plan` and add `--dry-run` to any reservation command below to preview the target and record without creating files. Submit only `weapon.json` first. Add implementation after merge.
+
 ## 预留 / Reserve
 
 ```sh

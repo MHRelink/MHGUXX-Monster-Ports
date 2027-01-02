@@ -6,6 +6,17 @@ This is MHRelink's public repository for monster ports and weapon registration. 
 
 [团队协作与登记 / Contributing](CONTRIBUTING.md) · [双端构建与换图 / Build and maps](BUILD.md) · [安装与卸载 / Installation](menu/INSTALL.txt) · [检查 / Checks](https://github.com/MHRelink/MHGUXX-Monster-Ports/actions/workflows/registry.yml)
 
+## 从这里开始 / Start here
+
+| 要做什么 / Task | 入口 / First step |
+|---|---|
+| 交给 AI 办理 / Ask an AI assistant | [复制提示词 / Copy prompt](AI-REGISTRATION.md#prompt) · [协作规则 / Instructions](AGENTS.md) |
+| 查共享运行包、源码和依赖 / Find runtime, code and dependencies | 在仓库根目录运行 `python -B tools/registry.py plan mhfz-em078`，换成实际登记 ID。Use the registration ID. |
+| 新增怪物或武器 / Reserve a monster or weapon | [只读预览 / Preview claims](AI-REGISTRATION.md#reserve) · [武器编号 / Weapon IDs](weapons/README.md) |
+| 上传或关联源码 / Share code | [实现与授权 / Source workflow](AI-REGISTRATION.md#source) · [提交前检查 / Verify](AI-REGISTRATION.md#verify) |
+
+**可直接发给 AI**　请先读 https://github.com/MHRelink/MHGUXX-Monster-Ports 的 AGENTS.md 和 AI-REGISTRATION.md。核对我的项目、登记 ID、运行包、两库占用和源码授权。新模块先预览并只交预留，已有模块在原处更新。列出拟公开的文件，未经授权不推送。
+
 [武器登记与构建](weapons/README.md)支持原生武器装备、独立武器种类和风格。武器作者可导入本地清单，只提交编号预留。怪物共用运行包时也能[单独退役](CONTRIBUTING.md#retirement)，保留全部旧编号和其他任务。
 
 [Weapon registration and builds](weapons/README.md) cover equipment for GU classes, independent weapon types and styles. Import a local manifest to submit just its claims. [Retire one monster](CONTRIBUTING.md#retirement) in a shared runtime while keeping its IDs and the other hunts intact.
@@ -20,6 +31,10 @@ Everyone, including administrators, must use a PR to merge into `main`. Update t
 
 The [compatibility registry](https://github.com/MHRelink/MHGUXX-Mod-Compatibility) compares PR changes against releases and development reservations. Resolve new blockers and test shared hooks in both orders. This repository owns port declarations. The compatibility job periodically proposes metadata updates. Both Harudomerugu forms ship together. The three Hypnocatrice entries share a runtime and retain individual reservations.
 
+**核对版本**　下表说明本库收录的源码和任务。正式交付版本请查[兼容库登记表](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/blob/main/REPORT.md)。同一项目可能有较新的候选源码，也可能已在兼容库交付更新。用 `python -B tools/registry.py plan hypnoc-forest --compat ../MHGUXX-Mod-Compatibility` 查看两边入口，核实实际构建提交。
+
+The table describes this checkout. For shipped versions consult the compatibility registry. Compare the source revision and release before updating either side.
+
 ## 柜台分组 / Pub groups
 
 - **新时代怪物 / New Era Monsters** — 世界及以后的正传。Mainline titles from World onward.
@@ -33,6 +48,7 @@ The [compatibility registry](https://github.com/MHRelink/MHGUXX-Mod-Compatibilit
 | 旧 / Old | [大轰龙 Molten Tigrex](ports/molten-tigrex) | 544 | 12000544 | v0.4-Relink · [源码 / Source](ports/molten-tigrex) |
 | 旧 / Old | [樱火龙 Pink Rathian](ports/pink-rathian) | 257 | 12000257 | v0.4-Relink · [源码 / Source](ports/pink-rathian) |
 | 旧 / Old | [苍火龙 Azure Rathalos](ports/azure-rathalos) | 258 | 12000258 | v0.4-Relink · [源码 / Source](ports/azure-rathalos) |
+| 旧 / Old | [黑铠龙 Black Gravios](ports/black-gravios) | 261 | 12000261 | [本地试用 / Local trial v1.0-Relink](ports/black-gravios/README.md) |
 | 旧 / Old | [眠鸟 Hypnocatrice](ports/hypnoc-forest) | 174 | 11974001 | 登记和源码 / Registry + source |
 | 旧 / Old | [苍眠鸟 Breeding Hypnocatrice](ports/mhfz-em078) | 430 | 11974002 | 登记和[共享源码](ports/hypnoc-forest) / Registry + shared source |
 | 旧 / Old | [苍白眠鸟 Silver Hypnocatrice](ports/mhfz-em082) | 686 | 11974003 | 登记和[共享源码](ports/hypnoc-forest) / Registry + shared source |
@@ -59,9 +75,9 @@ The original six hunts use the Tower. Run `python tools/registry.py list` for al
 
 ## 使用范围 / Scope
 
-仓库提供酒馆入口 v1.3、上表十一项任务的自制源码和构建工具。[三种眠鸟 v0.3.0](ports/hypnoc-forest)共用一个 WASM 模块，[两型司银龙 v0.6.1](ports/mhfz-em140)共用另一个。先读[本地输入和双端构建](BUILD.md)。[狱狼龙](ports/stygian-zinogre)需要原移植的两份私有输入。[蛮颚龙](ports/anjanath-lab)支持从已解出的冰原素材转换，也可复用本地已生成的素材和战斗表。仓库不提供游戏数据、第三方依赖或成品下载。
+仓库提供酒馆入口 v1.3、上表各项任务的自制源码和构建工具。[三种眠鸟 v0.3.0](ports/hypnoc-forest)共用一个 WASM 模块，[两型司银龙 v0.6.1](ports/mhfz-em140)共用另一个。先读[本地输入和双端构建](BUILD.md)。[狱狼龙](ports/stygian-zinogre)需要原移植的两份私有输入。[蛮颚龙](ports/anjanath-lab)支持从已解出的冰原素材转换，也可复用本地已生成的素材和战斗表。仓库不提供游戏数据、第三方依赖或成品下载。
 
-The repository contains the Pub menu v1.3 and original source and build tools for the eleven hunts above. The [Hypnocatrice trio v0.3.0](ports/hypnoc-forest) shares one WASM module, and the [Harudomerugu pair v0.6.1](ports/mhfz-em140) shares another. Start with [local inputs and builds](BUILD.md). [Stygian Zinogre](ports/stygian-zinogre) requires two private inputs from the earlier port. [Anjanath](ports/anjanath-lab) supports both decoded Iceborne assets and prepared local build inputs. Supply your own game data, external tools and SDK. No prebuilt downloads are hosted here.
+The repository contains the Pub menu v1.3 and original source and build tools for the hunts above. The [Hypnocatrice trio v0.3.0](ports/hypnoc-forest) shares one WASM module, and the [Harudomerugu pair v0.6.1](ports/mhfz-em140) shares another. Start with [local inputs and builds](BUILD.md). [Stygian Zinogre](ports/stygian-zinogre) requires two private inputs from the earlier port. [Anjanath](ports/anjanath-lab) supports both decoded Iceborne assets and prepared local build inputs. Supply your own game data, external tools and SDK. No prebuilt downloads are hosted here.
 
 使用 MHGU 1.4.0 和官方 [Relink 1.0-preview](https://github.com/MHRelink/MHGUXX-Relink/releases/tag/1.0-preview)（原生 ABI 17）。从同一分支构建入口和所选怪物，先在隔离目录检查。退出游戏并备份存档，再将各自的 `runtime_mods` 合入当前数据根目录，启用后重启。仅限离线单人。
 

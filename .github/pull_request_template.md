@@ -1,3 +1,4 @@
+<!-- AI 提交清单 / AI checklist: AI-REGISTRATION.md#verify -->
 ## 共同维护 / Shared maintenance
 
 - 变更类型与涉及模块（已有模块修复、新增预留、共享工具或文档） / Change type and affected modules
@@ -12,6 +13,11 @@
 - 怪物的物种、任务、地图、区域、模板及共享运行包 / Species, quest, map, area, donor and shared runtime
 - 武器的种类、装备、风格、私有图标及依赖 / Weapon classes, equipment, styles, private icons and dependencies
 - 退役时保留的编号和仍在用的成员 / Retained IDs and surviving members on retirement
+
+## 源码对应关系 / Source and runtime
+
+- 首次预留只提交登记 JSON。实现 PR 补充已合入的预留、主运行 ID、成员、源码和构建入口 / For new reservations submit only the record. For implementation link the merged reservation, runtime ID, members, code and build guide.
+- 外链只列获准公开的提交及路径。说明候选源码与正式版差异、兼容库关联状态 / Give only approved pointers. Describe release drift and compatibility registry status.
 
 ## 冲突与验证 / Compatibility
 
