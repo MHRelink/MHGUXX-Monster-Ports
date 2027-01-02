@@ -1,4 +1,6 @@
 """Check Git's index, including forced additions. This does not determine ownership."""
+import argparse
+import json
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
@@ -21,7 +23,25 @@ def git(*args):
     return subprocess.check_output(['git', '-C', str(ROOT), *args])
 
 
-def main():
+def preview():
+    # Show both paths of a rename as deletion and addition, regardless of Git config.
+    raw = git('diff', '--cached', '--no-renames', '--name-status', '-z', '--')
+    if not raw:
+        print('No staged changes.')
+        return
+    fields = iter(raw.decode('utf-8').removesuffix('\0').split('\0'))
+    print('Staged changes (A add, M modify, D delete):')
+    for status, path in zip(fields, fields, strict=True):
+        print(status, json.dumps(path, ensure_ascii=False), sep='\t')
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--preview', action='store_true',
+                        help='also list staged paths and statuses, including deletions')
+    if parser.parse_args(argv).preview:
+        preview()
+
     files = git('ls-files', '-s', '-z').decode('utf-8').split('\0')
     errors = []
     for line in filter(None,files):

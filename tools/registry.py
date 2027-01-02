@@ -360,7 +360,7 @@ def record_path(p):
     return ROOT / folder / clean_name(p['module']) / filename
 
 
-def reserve(a, data):
+def reserve(a, data, *, dry_run=False):
     mid = clean_name(a.module)
     require(mid not in data, f'{mid} already exists')
     p = dict(module=mid, name=a.name, source=a.source, maintainer=a.maintainer,
@@ -376,6 +376,12 @@ def reserve(a, data):
                  quests=[dict(id=qid, map=a.map, stars=a.stars, rem=91000+sid, order=qid)])
     validate({**data, mid:p})
     path = record_path(p)
+    require(not path.parent.exists() and not path.parent.is_symlink(),
+            f'{mid}: reservation directory already exists')
+    if dry_run:
+        print(json.dumps(dict(target=path.relative_to(ROOT).as_posix(), record=p),
+                         indent=2, ensure_ascii=False))
+        return
     path.parent.mkdir(parents=True)
     with path.open('x', encoding='utf8', newline='\n') as f:
         json.dump(p, f, indent=2, ensure_ascii=False)
@@ -435,12 +441,17 @@ def main():
     gen.add_argument('--out',required=True,type=Path)
     sub.add_parser('list')
     sub.add_parser('list-weapons', help='list weapon classes, equipment, styles and icons')
+    plan = sub.add_parser('plan', help='inspect a registration, runtime, source and review steps without writing')
+    plan.add_argument('module', help='existing or proposed registration ID')
+    plan.add_argument('--compat', type=Path, help='also look up IDs in a local MHGUXX-Mod-Compatibility tree')
+    plan.add_argument('--json', action='store_true')
     remove = sub.add_parser('retire', help='retire one registration and preserve all its claims')
     remove.add_argument('--module', required=True)
     remove.add_argument('--dry-run', action='store_true')
     new=sub.add_parser('reserve')
     weapon = sub.add_parser('reserve-weapon', help='reserve IDs for a weapon runtime module')
     for parser in (new, weapon):
+        parser.add_argument('--dry-run', action='store_true', help='validate and print target and JSON without writing')
         for k in ('module','name','source','maintainer'):
             parser.add_argument('--'+k,required=True)
     weapon.add_argument('--content', type=Path, help='import IDs from local Relink content.json')
@@ -459,10 +470,17 @@ def main():
     a=cli.parse_args()
     data=load()
     if a.action in ('reserve','reserve-weapon'):
-        reserve(a,data)
+        reserve(a, data, dry_run=a.dry_run)
         return
     table,claims,hooks=validate(data)
-    if a.action=='list':
+    if a.action == 'plan':
+        from port_plan import registration_plan, show_plan
+        result = registration_plan(clean_name(a.module), data, claims, hooks, ROOT, a.compat)
+        if a.json:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            show_plan(result)
+    elif a.action=='list':
         for k,p in data.items():
             for q in p.get('quests', []):
                 print(k,p['state'],p['maintainer'],p['species'],q['id'],ERAS[p['era']],q['map'],q['rem'],sep='\t')

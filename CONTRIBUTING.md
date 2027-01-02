@@ -1,5 +1,11 @@
 # 协作与占号 / Collaboration and reservations
 
+[交给 AI / AI prompt](AI-REGISTRATION.md#prompt) · [代码和外链 / Source and links](AI-REGISTRATION.md#source) · [验证清单 / Checklist](AI-REGISTRATION.md#verify)
+
+从根目录运行 `python -B tools/registry.py plan MODULE --json`。填写登记目录名，新 ID 也可以查。可加 `--compat ../MHGUXX-Mod-Compatibility` 找两库同名项目。它只查本地副本，不能确定编号空闲或替代跨库检查。
+
+Use the registration directory name with `plan`, including for proposed IDs. An optional `--compat` checkout helps identify existing projects. This local lookup cannot establish availability or replace cross-repository checks.
+
 ## 共同维护已有模块 / Maintaining existing modules
 
 有写权限的成员可从最新 `main` 新建分支，修改其他作者已授权团队共同维护的源码，包括怪物行为、动作、音效与特效代码、装备、地图、武器、酒馆菜单和构建工具。只读成员和外部贡献者可从 fork 提交 PR。保留作者署名、许可和来源说明。授权范围不清时先向作者确认。
@@ -20,6 +26,8 @@ Everyone, including administrators, must use a PR to merge into `main`. Update t
 
 Run from the repository root. Replace the example values with the real module ID, title, GitHub login, species and map. Review the optional pre-commit hook before enabling it with `git config --local core.hooksPath .githooks` in a fresh clone. Preserve any existing hooks.
 
+先给下方 `reserve` 命令加 `--dry-run`，复核默认编号和路径后去掉该参数。推送前确认授权。First preview the reservation with `--dry-run`, review all IDs and paths, then omit that flag. Push only when authorized.
+
 ~~~sh
 git fetch origin main
 git switch -c reserve/example-port origin/main
@@ -27,6 +35,8 @@ python -X utf8 tools/registry.py list
 python -X utf8 tools/registry.py reserve --module example-port --name "示例 / Example" --maintainer your-login --source Frontier --era spinoff --species 600 --map 23
 python -X utf8 tools/registry.py check --base origin/main
 git add ports/example-port/port.json
+git diff --cached
+python -B tools/source_check.py --preview
 git commit -m "Reserve example-port"
 git push -u origin reserve/example-port
 ~~~
@@ -89,7 +99,7 @@ Preview first. The second command marks only the selected record as `retired`. K
 
 | 字段 / Field | 约定 / Convention |
 | --- | --- |
-| `module`, `maintainer`, `source` | 目录名与 mod.ini 的 id 一致，填写负责人和来源作品。Match the directory and mod.ini ID. Identify the coordinating maintainer and source game. |
+| `module`, `maintainer`, `source` | 目录名等于登记 ID。mod.ini 用运行 ID，默认等于登记 ID，共用包见下一行。填写协调人和来源作品。Match the folder to the registration ID and mod.ini to the runtime ID. Give the maintainer and source game. |
 | `runtime_module` | 副形态直接指向同一负责人的主登记。未退役成员的状态须一致。酒馆和 `--mods` 始终使用主包 ID。Point directly to a primary with the same maintainer. Non-retired members must agree on status. The Pub and staging audit retain the primary runtime ID. |
 | `era` | `modern` = 新时代 / New. `legacy`、`spinoff` = 旧时代 / Old. |
 | `species`, `icon` | 登记完整物种号和独占图标编号、路径。模板可复用。Use the full species ID and a unique icon code and key. Base templates may be shared. |
